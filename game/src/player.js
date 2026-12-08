@@ -21,6 +21,10 @@ export class Player {
     this.kickCooldown = 0;
     this.stun = 0; // seconds unable to act after a missed tackle or a foul
     this.lunge = 0; // seconds left in a tackle lunge
+    this.slide = 0; // seconds left sliding along the grass in a slide tackle
+    this.down = 0; // seconds lying on the grass after being fouled
+    this.yellow = 0; // yellow cards this match
+    this.position = ROLES[slot]; // football position from the formation (positions.js)
     this.dive = null; // keeper dive { dx, dy, t }
     this.anim = Math.random() * 10;
     this.celebrate = 0;
@@ -33,6 +37,7 @@ export class Player {
 
   /** Moves toward a desired direction with acceleration, sprinting if asked and able. */
   steer(dir, dt, sprint = false, intensity = 1) {
+    this.slide = Math.max(0, this.slide - dt);
     if (this.stun > 0) {
       this.stun -= dt;
       dir = { x: 0, y: 0 };

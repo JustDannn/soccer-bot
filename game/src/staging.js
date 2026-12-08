@@ -5,6 +5,7 @@ import { CLUBS } from './clubs.js';
 import { PITCH, MID_Y } from './pitch.js';
 import { formationPoint } from './team-ai.js';
 import { shoot, passToMate } from './kicks.js';
+import { callFoul, callOffside } from './referee.js';
 
 const STEP = 1 / 60;
 
@@ -150,6 +151,46 @@ export function stageScene(name, seed, camera, title) {
     match.excitement = 0.45;
     match.frozen = true;
     return { match, mode: 'match', time: 5 };
+  }
+  if (name === 'card') {
+    // 58th minute, 1-1: Castellan slides in late from behind on Marlow; the referee runs in with a yellow.
+    match.clock = 58 * 60 + 21;
+    match.score = [1, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 52 }];
+    lineUp(match, 70, 30, 0);
+    const victim = gulls.players[9];
+    const fouler = foxes.players[3];
+    place(victim, 70, 30, 4, 0);
+    place(fouler, 68.2, 30.6, 6, -0.3);
+    match.ball.place(70.6, 30);
+    match.officials.ref.pos = { x: 60, y: 41 };
+    camera.target.x = 68;
+    camera.distance = 34;
+    fouler.slide = 0.5;
+    const roll = match.rng;
+    match.rng = () => 0.3; // the referee's mind is made up: a booking
+    callFoul(match, fouler, victim, { slide: true, late: true });
+    match.rng = roll;
+    fouler.slide = 0;
+    fouler.down = 0;
+    run(match, 1.9, camera, 34);
+    match.frozen = true;
+    return { match, mode: 'match', time: 6 };
+  }
+  if (name === 'offside') {
+    match.half = 1;
+    match.clock = 23 * 60 + 5;
+    match.score = [0, 0];
+    match.scorers = [];
+    lineUp(match, 70, 40, 0);
+    const runner = gulls.players[10];
+    place(runner, 86, 38, 2, 0);
+    camera.target.x = 74;
+    camera.distance = 40;
+    callOffside(match, runner);
+    run(match, 1.2, camera, 40);
+    match.frozen = true;
+    return { match, mode: 'match', time: 6 };
   }
   if (name === 'tactics') {
     // 67th minute, 1-1: the Gulls manager pauses to send the team into a high press. The match is

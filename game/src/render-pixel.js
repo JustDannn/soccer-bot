@@ -46,6 +46,18 @@ export function drawPixelPlayer(ctx, cam, p, time, controlled) {
   if (controlled) pixelRing(ctx, c.x, c.y, 6, 2, '#ffe14a');
 
   const f = p.facing.x >= 0 ? 1 : -1;
+  if (p.slide > 0) {
+    // a slide tackle: flat out on the grass, studs first, a spray of turf behind
+    const dir = Math.sign(cam.project(p.pos.x + p.facing.x, p.pos.y + p.facing.y).x - cam.project(p.pos.x, p.pos.y).x) || 1;
+    drawLying(put, c.x, c.y - 1, -dir, kit);
+    put(c.x - dir * 9, c.y, '#6b5a3a', 2, 1);
+    put(c.x - dir * 12, c.y - 1, '#6b5a3a');
+    return;
+  }
+  if (p.down > 0) {
+    drawLying(put, c.x, c.y - 1, f, kit);
+    return;
+  }
   if (p.dive || (keeper && p.stun > 0)) {
     const dir = p.dive ? Math.sign(cam.project(p.pos.x + p.dive.dx, p.pos.y + p.dive.dy).x - cam.project(p.pos.x, p.pos.y).x) || 1 : f;
     drawLying(put, c.x, c.y - (p.dive ? 4 : 1), dir, kit);
@@ -81,6 +93,8 @@ export function drawPixelPlayer(ctx, cam, p, time, controlled) {
       put(x + side, y - 9 + swing, kit.hands, 1, 2);
     }
   }
+  // an official's card or flag, held up in the raised hand
+  if (p.role === 'REF' && up && p.holding) put(x + 3, y - 17, p.holding, 2, 3);
   // head, hair, eye
   put(x - 1, y - 13, kit.skin, 3, 3);
   put(x - 1, y - 14, kit.hair, 3, 1);

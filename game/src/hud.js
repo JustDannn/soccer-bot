@@ -173,3 +173,42 @@ export function drawNameTag(ctx, cam, p) {
   const y = Math.round(c.y / 4) * 4 - 96;
   pixelText(ctx, `${p.number} ${p.name}`.toUpperCase(), x, y, { unit: 2, align: 'center', shadow: '#000' });
 }
+
+/** The referee's calls: a big card for a booking, the flag for offside, the spot for a penalty. */
+export function drawCallBanner(ctx, match, time) {
+  const W = ctx.canvas.width;
+  const c = match.cardShown;
+  const s = match.stoppage;
+  const r = match.phase === 'restart' && match.restart?.type === 'penalty';
+  if (!c && !(s && s.kind === 'offside') && !r) return;
+  const x = W / 2 - 300;
+  const y = 112;
+  if (c) {
+    panel(ctx, x, y, 600, 112);
+    const colour = c.colour === 'red' ? '#c8202f' : '#ffe14a';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(x + 32, y + 20, 56, 80);
+    ctx.fillStyle = colour;
+    ctx.fillRect(x + 24, y + 12, 56, 80);
+    if (c.second) { ctx.fillStyle = '#ffe14a'; ctx.fillRect(x + 12, y + 20, 40, 64); ctx.fillStyle = colour; ctx.fillRect(x + 24, y + 12, 56, 80); }
+    pixelText(ctx, c.colour === 'red' ? (c.second ? 'SECOND YELLOW' : 'RED CARD') : 'YELLOW CARD', x + 112, y + 18, { unit: 5, colour, shadow: '#000' });
+    pixelText(ctx, fitText(`${c.number} ${c.name} · ${c.club.short}`.toUpperCase(), 3, 470), x + 112, y + 70, { unit: 3 });
+    return;
+  }
+  if (r) {
+    panel(ctx, x, y, 600, 88, '#c8202f', '#ffe14a');
+    pixelText(ctx, 'PENALTY!', W / 2, y + 22, { unit: 7, align: 'center', colour: '#ffffff', shadow: '#5a0b12' });
+    return;
+  }
+  panel(ctx, x, y, 600, 88);
+  // the assistant's flag
+  ctx.fillStyle = '#c9ccd3';
+  ctx.fillRect(x + 36, y + 16, 6, 60);
+  ctx.fillStyle = '#ff5f52';
+  ctx.fillRect(x + 42, y + 16, 40, 28);
+  ctx.fillStyle = '#ffe14a';
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) ctx.fillRect(x + 42 + i * 10, y + 16 + j * 9, 10, 9);
+  pixelText(ctx, 'OFFSIDE', x + 110, y + 14, { unit: 6, colour: '#ffe14a', shadow: '#000' });
+  pixelText(ctx, fitText(`${s.player.number} ${s.player.name}`.toUpperCase(), 2, 300), x + 110, y + 64, { unit: 2, colour: '#c9d2e6' });
+  void time;
+}

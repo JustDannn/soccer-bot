@@ -1,17 +1,12 @@
-// Team play for every player the human does not control: a 4-4-2 shape that slides with the ball,
+// Team play for every player the human does not control: the formation's shape slides with the ball,
 // one presser and one cover man out of possession, support angles and forward runs in possession,
 // and the carrier's choice between a shot, a pass (ground or lofted) and a dribble.
 import { PITCH, MID_Y, POST_HALF, goalLineX, attackDir, teamToPitch, pitchToTeamU } from './pitch.js';
 import { passToMate, lobToPoint, shoot, pressureOn } from './kicks.js';
 import { updateKeeper } from './keeper.js';
-
-// Formation slots in team terms: u = 0 at our goal line, 1 at theirs; v across the pitch.
-const SHAPE_442 = [
-  [0.02, 0.5],
-  [0.2, 0.14], [0.17, 0.38], [0.17, 0.62], [0.2, 0.86],
-  [0.42, 0.14], [0.39, 0.38], [0.39, 0.62], [0.42, 0.86],
-  [0.6, 0.4], [0.62, 0.6],
-];
+import { slotSpot, ZONES } from './positions.js';
+import { isOffside, offsideLineU } from './offside.js';
+import { judgeTackle } from './referee.js';
 
 /** Where a player should stand when not involved, given the ball and who has it. */
 export const TACTICS = {
@@ -20,17 +15,24 @@ export const TACTICS = {
   deep: { label: 'DEEP BLOCK', push: -0.08, gap: 5, pressAll: false },
 };
 
+/** The manager's team instructions, each -1, 0 or +1: defensive line, width, tempo, passing (short to direct). */
+export const DEFAULT_ORDERS = { line: 0, width: 0, tempo: 0, passing: 0 };
+
+/** Where a player should stand when not involved: their formation spot, bent by their position's zone, the ball, the tactic and the orders. */
 export function formationPoint(team, player, ball, inPossession) {
-  const [u0, v0] = SHAPE_442[player.slot];
+  const [u0, v0w, position] = slotSpot(team, player.slot);
+  const zone = ZONES[position] ?? ZONES.CM;
+  const orders = team.orders ?? DEFAULT_ORDERS;
+  const v0 = 0.5 + (v0w - 0.5) * (1 + 0.18 * orders.width * (inPossession ? 1 : 0.5));
   const side = team.side;
   const tactic = TACTICS[team.tactic ?? 'balanced'];
   const ballU = pitchToTeamU(side, ball.pos.x);
   const ballV = ball.pos.y / PITCH.width;
-  let u = inPossession ? u0 + (ballU - 0.35) * 0.6 + 0.1 + tactic.push * 0.5 : u0 + (ballU - 0.5) * 0.5 - 0.04 + tactic.push;
+  let u = inPossession ? u0 + (ballU - 0.35) * 0.6 + 0.1 + tactic.push * 0.5 + zone.push : u0 + (ballU - 0.5) * 0.5 - 0.04 + tactic.push - zone.drop;
+  if (player.role !== 'GK' && player.role !== 'FW') u += orders.line * 0.05;
   if (player.slot === 0) u = u0;
-  if (inPossession && player.role === 'FW') u += 0.04;
   u = Math.max(0.05, Math.min(0.9, u));
-  const v = v0 + (ballV - v0) * (inPossession ? 0.18 : 0.3);
+  const v = v0 + (ballV - v0) * (inPossession ? (zone.wide ? 0.15 : 0.18) : 0.3);
   return teamToPitch(side, u, v);
 }
 
@@ -91,6 +93,10 @@ export function updateTeamAI(match, team, dt) {
     }
     if (!inPossession) {
       if (p === chaser && pressing) {
+        if (p.slide > 0 || (owner && p.stun <= 0 && slideChance(match, p, owner, dt))) {
+          slideIn(match, p, owner, dt);
+          continue;
+        }
         const sprint = p.stamina > 0.22 && Math.hypot(look.x - p.pos.x, look.y - p.pos.y) < 16;
         p.runTo(owner ? look : chaseFrom, dt, sprint);
         if (owner) tryTackle(match, p, owner, dt);
@@ -114,11 +120,47 @@ export function updateTeamAI(match, team, dt) {
   }
 }
 
+/** A chaser within two strides of the carrier sometimes goes to ground: more often when beaten. */
+function slideChance(match, p, carrier, dt) {
+  const d = Math.hypot(carrier.pos.x - p.pos.x, carrier.pos.y - p.pos.y);
+  if (d > 2.6 || d < 1.2) return false;
+  const behind = (p.pos.x - carrier.pos.x) * carrier.facing.x + (p.pos.y - carrier.pos.y) * carrier.facing.y < 0;
+  return match.rng() < (behind ? 0.9 : 0.35) * dt;
+}
+
+/** The slide: the tackler skids along the grass toward the ball, and tackles if he reaches it. */
+function slideIn(match, p, carrier, dt) {
+  if (p.slide <= 0) {
+    p.slide = 0.55;
+    p.slideDone = false;
+    const tx = match.ball.pos.x - p.pos.x;
+    const ty = match.ball.pos.y - p.pos.y;
+    const tl = Math.hypot(tx, ty) || 1;
+    p.vel = { x: (tx / tl) * 8, y: (ty / tl) * 8 };
+    p.facing = { x: tx / tl, y: ty / tl };
+  }
+  p.slide -= dt;
+  p.vel.x *= Math.exp(-dt * 2.2);
+  p.vel.y *= Math.exp(-dt * 2.2);
+  p.pos.x += p.vel.x * dt;
+  p.pos.y += p.vel.y * dt;
+  if (p.slide <= 0) p.stun = 0.4;
+  if (carrier && carrier === match.ball.owner && !p.slideDone && Math.hypot(carrier.pos.x - p.pos.x, carrier.pos.y - p.pos.y) < 1.35) {
+    p.slideDone = true;
+    tryTackle(match, p, carrier, dt, true, true);
+  }
+}
+
 /** Off-ball movement in possession: forwards and wide midfielders run beyond, the nearest offer an angle. */
 function supportRun(team, p, owner, spot) {
   const dir = attackDir(team.side);
   const d = Math.hypot(p.pos.x - owner.pos.x, p.pos.y - owner.pos.y);
-  if (p.role === 'FW' || (p.role === 'MF' && (p.slot === 5 || p.slot === 8))) {
+  if (p.role === 'FW') {
+    // strikers play on the last defender's shoulder, timing (and sometimes mistiming) the run
+    const lineU = offsideLineU(team.match, team) - 0.012 + 0.028 * Math.sin(team.match.clock * 0.02 + p.slot * 2.1);
+    const lineX = teamToPitch(team.side, Math.min(0.97, lineU), 0).x;
+    spot.x = dir > 0 ? Math.max(spot.x, lineX) : Math.min(spot.x, lineX);
+  } else if (['LM', 'RM', 'LWB', 'RWB', 'CAM', 'LW', 'RW'].includes(p.position)) {
     const ahead = (owner.pos.x - p.pos.x) * dir;
     if (ahead > -6) spot.x += dir * 7;
   }
@@ -131,7 +173,7 @@ function supportRun(team, p, owner, spot) {
 }
 
 /** A defender close to the carrier tries to win the ball: timing beats lunging. */
-export function tryTackle(match, p, carrier, dt, forced = false) {
+export function tryTackle(match, p, carrier, dt, forced = false, slide = false) {
   const d = Math.hypot(carrier.pos.x - p.pos.x, carrier.pos.y - p.pos.y);
   if (d > 1.35 || p.stun > 0 || carrier.team === p.team) return false;
   const rate = forced ? 1e9 : (1.1 + match.difficulty * 0.9) * (p.team.controlled ? 1 : 1);
@@ -139,7 +181,12 @@ export function tryTackle(match, p, carrier, dt, forced = false) {
   const frontal = (p.pos.x - carrier.pos.x) * carrier.facing.x + (p.pos.y - carrier.pos.y) * carrier.facing.y > 0;
   const chance = 0.34 + 0.22 * p.stamina - 0.2 * carrier.skill + (frontal ? 0.12 : -0.05) + (forced ? 0.15 : 0);
   match.stats[p.team.side].tackles++;
-  if (match.rng() < chance) {
+  const won = match.rng() < chance;
+  if (judgeTackle(match, p, carrier, { won, frontal, slide })) {
+    p.stun = 0.6;
+    return false;
+  }
+  if (won) {
     const ball = match.ball;
     ball.owner = null;
     const ax = carrier.pos.x - p.pos.x;
@@ -167,7 +214,8 @@ function carrierDecision(match, p, dt) {
   p.decide = (p.decide ?? 0) - dt;
 
   if (p.decide <= 0 && p.kickCooldown <= 0) {
-    p.decide = 0.2 + match.rng() * 0.18;
+    const orders = p.team.orders ?? DEFAULT_ORDERS;
+    p.decide = (0.2 + match.rng() * 0.18) * (1 - 0.3 * orders.tempo);
     const angleOk = Math.abs(MID_Y - p.pos.y) < dg * 0.8;
     if (angleOk && (dg < 17 || (dg < 30 && match.rng() < 0.1 + (30 - dg) * 0.03))) {
       const keeper = match.opponentsOf(p.team).players[0];
@@ -179,7 +227,7 @@ function carrierDecision(match, p, dt) {
     const best = bestPass(match, p);
     const space = spaceAhead(match, p);
     const dribbleScore = Math.min(space, 9) * 0.22 + 0.35 - pressure * 0.9;
-    if (best && (best.score > dribbleScore + 0.2 || (pressure > 0.55 && best.score > -0.3))) {
+    if (best && (best.score > dribbleScore + 0.2 - 0.25 * orders.tempo || (pressure > 0.55 && best.score > -0.3))) {
       if (best.dist > 30 || best.lob) lobToPoint(match, p, { x: best.mate.pos.x + best.mate.vel.x * 0.8, y: best.mate.pos.y + best.mate.vel.y * 0.8 }, best.mate);
       else passToMate(match, p, best.mate, best.dist > 20 ? 0.4 : 0.1);
       return;
@@ -220,9 +268,11 @@ function spaceAhead(match, p) {
 export function bestPass(match, p) {
   const side = p.team.side;
   const opponents = match.opponentsOf(p.team).players;
+  const direct = (p.team.orders ?? DEFAULT_ORDERS).passing;
   let best = null;
   for (const m of p.team.players) {
     if (m === p || m.role === 'GK') continue;
+    if (isOffside(match, p, m) > 0.3 && match.rng() < 0.5) continue; // half the time the passer sees the flag coming
     const lx = m.pos.x + m.vel.x * 0.5;
     const ly = m.pos.y + m.vel.y * 0.5;
     const dx = lx - p.pos.x;
@@ -244,7 +294,7 @@ export function bestPass(match, p) {
     const lob = safety < 1.2 && dist > 14 && open > 4;
     const finalThird = pitchToTeamU(side, lx) > 0.68 ? 0.6 : 0;
     const backward = progress < -2 ? 0.5 : 0;
-    const score = progress * 0.11 + finalThird - backward + Math.min(lob ? 2.5 : safety, 4) * 0.35 + Math.min(open, 8) * 0.1 - (dist > 32 ? 0.6 : 0) - (safety < 0.8 && !lob ? 2 : 0);
+    const score = progress * (0.11 + 0.04 * direct) - (direct < 0 && dist > 22 ? 0.8 : 0) + finalThird - backward + Math.min(lob ? 2.5 : safety, 4) * 0.35 + Math.min(open, 8) * 0.1 - (dist > 32 ? 0.6 : 0) - (safety < 0.8 && !lob ? 2 : 0);
     if (!best || score > best.score) best = { mate: m, score, dist, lob };
   }
   return best;

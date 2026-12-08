@@ -9,7 +9,7 @@ import { drawPixelPlayer, drawPixelBall, drawPixelReceiver } from './render-pixe
 import { PixelScreen } from './pixel-screen.js';
 import { matchDay } from './pitches.js';
 import { drawWeather } from './weather.js';
-import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag } from './hud.js';
+import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner } from './hud.js';
 
 export class MatchRenderer {
   constructor(ctx, match, retro = true) {
@@ -49,6 +49,8 @@ export class MatchRenderer {
         items.push({ depth: p.pos.y, draw: sprite(() => (retro ? drawPixelPlayer : drawPlayer)(ctx, cam, p, time, mine)) });
       }
     }
+    const { ref, assistants } = match.officials;
+    for (const o of [ref, ...assistants]) items.push({ depth: o.pos.y, draw: sprite(() => (retro ? drawPixelPlayer : drawPlayer)(ctx, cam, o, time, false)) });
     items.push({ depth: match.ball.pos.y - 0.05, draw: sprite(() => (retro ? drawPixelBall : drawBall)(ctx, cam, match.ball, this.theme.ball)) });
     for (const side of [0, 1]) for (const piece of goalPieces(side, match.ball)) items.push({ depth: piece.depth, draw: () => piece.draw(ctx, cam) });
     items.sort((a, b) => b.depth - a.depth);
@@ -74,6 +76,7 @@ export class MatchRenderer {
     drawRadar(out, match, cam);
     if (human) drawPower(out, match);
     drawGoalBanner(out, match, time);
+    drawCallBanner(out, match, time);
     drawHalfTime(out, match);
   }
 }
