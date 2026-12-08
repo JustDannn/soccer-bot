@@ -162,8 +162,8 @@ export function drawPower(ctx, match) {
   panel(ctx, x, y - 40, chipW, 36, fill);
   pixelText(ctx, label, x + 16, y - 28, { unit: 2, shadow: '#000' });
   // defending: remind the player how to change man
-  const owner = match.ball.owner;
-  if (!owner || owner.team !== team) {
+  const holder = match.ball.owner ?? match.ball.lastTouch;
+  if (holder && holder.team !== team) {
     panel(ctx, x + chipW + 8, y - 40, 176, 36, team.switchFlash > 0 ? '#7fe7ff' : INK);
     pixelText(ctx, 'Q/TAB SWITCH', x + chipW + 24, y - 28, { unit: 2, colour: team.switchFlash > 0 ? '#10131c' : '#7fe7ff' });
   }

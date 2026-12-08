@@ -91,6 +91,7 @@ export function stageScene(name, seed, camera, title) {
   if (name === 'fulltime') {
     let match = simulateMatch(seed, camera);
     match.occasion = 'FLOODLIGHT CUP · SEMI-FINAL';
+    match.competition = 'cup';
     camera.wide();
     camera.target.x = PITCH.length / 2;
     camera.distance = 70;

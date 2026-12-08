@@ -97,6 +97,7 @@ export const HumanControl = {
       this.charge = null;
       if (passKey && me.stun <= 0) {
         me.lunge = 0.32;
+        me.slide = 0.32;
         me.lungeDone = false;
       }
       if (input.down('Space') || input.down('KeyK')) team.pressCall = true;
