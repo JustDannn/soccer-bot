@@ -17,6 +17,8 @@ export const TACTICS = {
 
 /** The manager's team instructions, each -1, 0 or +1: defensive line, width, tempo, passing (short to direct). */
 export const DEFAULT_ORDERS = { line: 0, width: 0, tempo: 0, passing: 0 };
+const LINE_STEP = 0.08;
+const BLOCK = 0.22;
 
 /** Where a player should stand when not involved: their formation spot, bent by their position's zone, the ball, the tactic and the orders. */
 export function formationPoint(team, player, ball, inPossession) {
@@ -30,6 +32,10 @@ export function formationPoint(team, player, ball, inPossession) {
   const ballV = ball.pos.y / PITCH.width;
   let u = inPossession ? u0 + (ballU - 0.35) * 0.6 + 0.1 + tactic.push * 0.5 + zone.push : u0 + (ballU - 0.5) * 0.5 - 0.04 + tactic.push - zone.drop;
   if (player.role !== 'GK' && player.role !== 'FW') u += orders.line * 0.05;
+  // without the ball the back line holds a real line (not camped on the six-yard box), so forwards can be caught offside
+  if (!inPossession && ballU > 0.3) u += player.role === 'DF' ? LINE_STEP : player.role === 'MF' ? LINE_STEP / 2 : 0;
+  // a compact block: the back line never sits more than BLOCK behind the ball, so runners can be caught offside
+  if (!inPossession && player.role === 'DF') u = Math.max(u, ballU - BLOCK);
   if (player.slot === 0) u = u0;
   u = Math.max(0.05, Math.min(0.9, u));
   const v = v0 + (ballV - v0) * (inPossession ? (zone.wide ? 0.15 : 0.18) : 0.3);
@@ -157,7 +163,7 @@ function supportRun(team, p, owner, spot) {
   const d = Math.hypot(p.pos.x - owner.pos.x, p.pos.y - owner.pos.y);
   if (p.role === 'FW') {
     // strikers play on the last defender's shoulder, timing (and sometimes mistiming) the run
-    const lineU = offsideLineU(team.match, team) - 0.012 + 0.028 * Math.sin(team.match.clock * 0.02 + p.slot * 2.1);
+    const lineU = offsideLineU(team.match, team) + 0.004 + 0.03 * Math.sin(team.match.clock * 0.02 + p.slot * 2.1);
     const lineX = teamToPitch(team.side, Math.min(0.97, lineU), 0).x;
     spot.x = dir > 0 ? Math.max(spot.x, lineX) : Math.min(spot.x, lineX);
   } else if (['LM', 'RM', 'LWB', 'RWB', 'CAM', 'LW', 'RW'].includes(p.position)) {
@@ -272,7 +278,7 @@ export function bestPass(match, p) {
   let best = null;
   for (const m of p.team.players) {
     if (m === p || m.role === 'GK') continue;
-    if (isOffside(match, p, m) > 0.3 && match.rng() < 0.5) continue; // half the time the passer sees the flag coming
+    if (isOffside(match, p, m) > 0.3 && match.rng() < 0.2) continue; // now and then the passer sees the flag coming
     const lx = m.pos.x + m.vel.x * 0.5;
     const ly = m.pos.y + m.vel.y * 0.5;
     const dx = lx - p.pos.x;

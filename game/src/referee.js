@@ -146,7 +146,7 @@ function book(match, p, colour) {
 /** True when the tackle was a foul: late from behind, a reckless slide, or just mistimed. */
 export function judgeTackle(match, tackler, carrier, { won, frontal, slide }) {
   const late = !frontal;
-  const chance = (won ? 0.03 : 0.09) + (late ? 0.12 : 0) + (slide ? 0.1 : 0) + (slide && late ? 0.2 : 0);
+  const chance = (won ? 0.02 : 0.07) + (late ? 0.09 : 0) + (slide ? 0.08 : 0) + (slide && late ? 0.16 : 0);
   if (match.rng() >= chance) return false;
   callFoul(match, tackler, carrier, { slide, late });
   return true;

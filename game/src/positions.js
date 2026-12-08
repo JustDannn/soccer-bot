@@ -40,7 +40,7 @@ export const ZONES = {
   CAM: { push: 0.03, drop: 0 },
   LM: { push: 0.01, drop: 0.01, wide: true }, RM: { push: 0.01, drop: 0.01, wide: true },
   LW: { push: 0.03, drop: 0, wide: true }, RW: { push: 0.03, drop: 0, wide: true },
-  ST: { push: 0.04, drop: 0 }, CF: { push: 0.03, drop: 0 },
+  ST: { push: 0.04, drop: -0.02 }, CF: { push: 0.03, drop: -0.02 },
 };
 
 /** Puts a team into a formation: every player takes their slot's position and line. */

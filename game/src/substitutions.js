@@ -41,8 +41,11 @@ export function freshLegs(team) {
 
 /** A computer manager's changes at a stoppage: fresh legs for a spent player after the hour. */
 export function computerSubs(match, team) {
-  if (team.human || team.coached || match.minute() < 58 || team.subsUsed >= MAX_SUBS) return;
-  const tired = mostTired(team);
-  const i = freshLegs(team);
-  if (tired && i >= 0 && tired.stamina < 0.45) makeSub(match, team, tired, i);
+  if (team.human || team.coached || match.minute() < 55 || team.subsUsed >= MAX_SUBS) return;
+  for (let k = 0; k < 2 && team.subsUsed < MAX_SUBS; k++) {
+    const tired = mostTired(team);
+    const i = freshLegs(team);
+    if (!tired || i < 0 || tired.stamina > 0.5) return;
+    makeSub(match, team, tired, i);
+  }
 }
