@@ -8,9 +8,11 @@ import { drawPlayer, drawBall, drawAim, drawReceiver } from './render-players.js
 import { drawPixelPlayer, drawPixelBall, drawPixelReceiver } from './render-pixel.js';
 import { PixelScreen } from './pixel-screen.js';
 import { drawCoachPanel } from './coach.js';
+import { withReplayFrame } from './replay.js';
+import { drawVarLine, drawVarOverlay } from './var.js';
 import { matchDay } from './pitches.js';
 import { drawWeather } from './weather.js';
-import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner } from './hud.js';
+import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner, drawReplayTag } from './hud.js';
 
 export class MatchRenderer {
   constructor(ctx, match, retro = true) {
@@ -21,7 +23,11 @@ export class MatchRenderer {
     this.theme = matchDay(match.day);
   }
 
-  draw(match, cam, time, { hud = true, aim = true } = {}) {
+  draw(match, cam, time, opts = {}) {
+    withReplayFrame(match, () => this.drawFrame(match, cam, time, opts));
+  }
+
+  drawFrame(match, cam, time, { hud = true, aim = true } = {}) {
     const retro = this.retro;
     const ctx = retro ? this.pixels.ctx : this.ctx;
     ctx.setTransform(retro ? 0.25 : 1, 0, 0, retro ? 0.25 : 1, 0, 0);
@@ -33,6 +39,7 @@ export class MatchRenderer {
     this.stadium.drawFlares(ctx, cam, cheer, match.teams.map((t) => t.club));
     this.stadium.drawBoards(ctx, cam, time);
     drawPitch(ctx, cam, this.theme);
+    drawVarLine(ctx, cam, match);
 
     // sprites are placed on whole pixels of the small canvas, outside the 1/4 scale
     const sprite = (fn) => () => {
@@ -56,7 +63,7 @@ export class MatchRenderer {
     for (const side of [0, 1]) for (const piece of goalPieces(side, match.ball)) items.push({ depth: piece.depth, draw: () => piece.draw(ctx, cam) });
     items.sort((a, b) => b.depth - a.depth);
 
-    if (aim && human && match.phase === 'play' && match.aim) {
+    if (aim && human && match.phase === 'play' && match.aim && !match.replay) {
       const holder = match.ball.owner === human.controlled ? human.controlled : null;
       drawAim(ctx, cam, holder, match.aim, match.charge, time);
       if (holder && match.charge?.kind !== 'shot') sprite(() => (retro ? drawPixelReceiver(ctx, cam, match.previewMate) : drawReceiver(ctx, cam, match.previewMate, time)))();
@@ -77,8 +84,10 @@ export class MatchRenderer {
     drawRadar(out, match, cam);
     if (human) drawPower(out, match);
     else drawCoachPanel(out, match);
-    drawGoalBanner(out, match, time);
-    drawCallBanner(out, match, time);
+    if (!match.replay && !match.var?.started) drawGoalBanner(out, match, time);
+    if (!match.replay) drawCallBanner(out, match, time);
+    drawVarOverlay(out, match, time);
+    drawReplayTag(out, match, time);
     drawHalfTime(out, match);
   }
 }

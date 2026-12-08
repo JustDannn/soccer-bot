@@ -15,6 +15,8 @@ import { notePass, checkOffside } from './offside.js';
 import { applyFormation } from './positions.js';
 import { DEFAULT_ORDERS } from './team-ai.js';
 import { computerSubs } from './substitutions.js';
+import { recordFrame, clip, startReplay, updateReplay } from './replay.js';
+import { considerVar, updateVar } from './var.js';
 
 const HALF_MATCH_SECONDS = 45 * 60;
 
@@ -139,6 +141,11 @@ export class Match {
 
   update(dt, input, camera) {
     if (this.frozen) return;
+    if (this.replay) {
+      updateReplay(this, dt);
+      return;
+    }
+    if (this.phase === 'play' || this.phase === 'stoppage') recordFrame(this);
     this.sounds.length = 0;
     this.phaseTime += dt;
     this.excitement += (this.calmLevel() - this.excitement) * (1 - Math.exp(-dt * 0.8));
@@ -643,6 +650,9 @@ export class Match {
     this.sounds.push({ type: 'goal' });
     this.commentary.say(`GOAL! ${name} scores for ${this.teams[side].club.name} (${minute}').`, 5, true);
     for (const p of this.teams[side].players) p.celebrate = 4;
+    this.goalClip = clip(this, 4);
+    this.var = considerVar(this, credited, side);
+    if (this.var) this.var.frames = this.goalClip;
     this.celebrator = credited ?? this.teams[side].players[9];
     this.setKickoffSpots(1 - side);
   }
@@ -664,14 +674,47 @@ export class Match {
     }
     this.ball.update(dt);
     this.excitement = Math.max(this.excitement, 0.95 - this.phaseTime * 0.05);
+    if (this.phaseTime < 3) return;
+    if (this.var) {
+      const call = updateVar(this, dt);
+      if (call === 'wait') return;
+      if (call === 'overturned') return this.disallowGoal();
+      this.var = null;
+      this.goalClip = null;
+      this.commentary.say('The goal stands!', 2);
+    }
+    if (this.goalClip) {
+      startReplay(this, this.goalClip, { speed: 0.5, label: 'REPLAY' });
+      this.goalClip = null;
+      return;
+    }
     if (this.phaseTime > 4.5) {
       this.goalInfo = null;
       this.kickoff(1 - side);
     }
   }
 
-  /** What the camera should follow: the scorer during a celebration, else the ball. */
+  /** VAR rules the goal out for offside: the score comes off and the defenders take a free kick. */
+  disallowGoal() {
+    const side = this.goalInfo.side;
+    const spot = this.var.spot ?? { x: PITCH.length / 2, y: MID_Y };
+    this.score[side]--;
+    this.scorers.pop();
+    this.goalInfo = null;
+    this.var = null;
+    this.goalClip = null;
+    for (const p of this.teams[side].players) p.celebrate = 0;
+    this.commentary.say('No goal! VAR rules it out for offside.', 3, true);
+    this.startRestart('freekick', 1 - side, spot.x, spot.y);
+  }
+
+  /** What the camera should follow: the ball in a replay, the scorer during a celebration, else the ball. */
   focus() {
+    if (this.replay) {
+      const r = this.replay;
+      const f = r.frames[Math.min(r.frames.length - 1, Math.floor(r.i))].ball;
+      return { pos: { x: f[0], y: f[1], z: f[2] }, vel: { x: 0, y: 0 } };
+    }
     if (this.phase === 'goal' && this.celebrator) {
       const c = this.celebrator;
       return { pos: { x: c.pos.x, y: c.pos.y, z: 0 }, vel: c.vel };

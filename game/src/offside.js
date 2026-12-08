@@ -25,7 +25,9 @@ export function isOffside(match, passer, mate) {
 export function notePass(match, passer) {
   const margins = new Map();
   for (const m of passer.team.players) if (m !== passer && m.role !== 'GK') margins.set(m, isOffside(match, passer, m));
-  match.offside = { side: passer.team.side, passer, margins };
+  const lineU = offsideLineU(match, passer.team);
+  const lineX = passer.team.side === 0 ? lineU * PITCH.length : PITCH.length - lineU * PITCH.length;
+  match.offside = { side: passer.team.side, passer, margins, lineX };
 }
 
 /**
@@ -37,7 +39,7 @@ export function checkOffside(match, p) {
   match.offside = null;
   if (!o || p.team.side !== o.side || p === o.passer) return false;
   const margin = o.margins.get(p) ?? -9;
-  match.lastAttack = { player: p, margin, side: o.side };
+  match.lastAttack = { player: p, margin, side: o.side, lineX: o.lineX };
   if (margin > ASSISTANT_SEES) {
     match.stats[o.side].offsides = (match.stats[o.side].offsides ?? 0) + 1;
     return true;

@@ -101,6 +101,30 @@ export function stageScene(name, seed, camera, title) {
     return { match, mode: 'match', time: 7 };
   }
 
+  if (name === 'var') {
+    // 88th minute, 1-1: Pike is played in on the last defender's shoulder and scores; VAR checks it.
+    match.clock = 87 * 60 + 40;
+    match.score = [1, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 64 }];
+    lineUp(match, 84, 30, 0);
+    const scorer = gulls.players[10];
+    place(scorer, 92, 31, 6, 0.6);
+    match.ball.place(92.6, 31.1);
+    match.ball.owner = scorer;
+    gulls.controlled = scorer;
+    place(foxes.players[0], 103.4, 33.2);
+    place(foxes.players[2], 91.6, 36, -2, 0);
+    place(foxes.players[3], 93.5, 25, -2, 0);
+    camera.target.x = 86;
+    camera.distance = 38;
+    shoot(match, scorer, MID_Y - 2.6, 0.8, -0.2);
+    for (let t = 0; t < 3 && match.phase !== 'goal'; t += STEP) run(match, STEP, camera, 38);
+    if (match.phase !== 'goal') match.scoreGoal(0, scorer);
+    match.var = { reason: 'POSSIBLE OFFSIDE', overturn: false, lineX: 92.2, margin: -0.2, t: 0, frames: match.goalClip, spot: { x: 92, y: 31 } };
+    run(match, 3.6, camera, 38);
+    match.frozen = true;
+    return { match, mode: 'match', time: 7 };
+  }
   if (name === 'goal') {
     match.clock = 81 * 60 + 40;
     match.score = [1, 1];

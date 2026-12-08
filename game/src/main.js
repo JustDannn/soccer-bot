@@ -11,6 +11,7 @@ import { Menu } from './menu.js';
 import { HUD_PREFS } from './hud.js';
 import { drawTacticsBoard, handleBoard } from './tactics-board.js';
 import { coachShouts } from './coach.js';
+import { skipReplay } from './replay.js';
 import { CLUBS } from './clubs.js';
 import { stageScene } from './staging.js';
 
@@ -66,6 +67,10 @@ function step(dt) {
   } else if (mode === 'match') {
     if (input.hit('KeyP') || input.hit('Escape')) mode = 'paused';
     if (match.coach) coachShouts(match, input);
+    if (match.replay && (input.hit('Space') || input.hit('Enter') || input.hit('Mouse0'))) {
+      skipReplay(match);
+      input.endFrame();
+    }
     match.update(dt, input, camera);
     camera.follow(match.focus(), dt, match.phase === 'goal' ? 32 : 46);
     if (match.phase === 'goal' && match.phaseTime < 0.1) camera.shake = 1;

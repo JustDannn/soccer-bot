@@ -241,3 +241,17 @@ export function drawCallBanner(ctx, match, time) {
   pixelText(ctx, fitText(`${s.player.number} ${s.player.name}`.toUpperCase(), 2, 300), x + 110, y + 64, { unit: 2, colour: '#c9d2e6' });
   void time;
 }
+
+/** The replay tag: a blinking red dot, the label, and the way to skip it. */
+export function drawReplayTag(ctx, match, time) {
+  const r = match.replay;
+  if (!r) return;
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, H - 40, W, 40);
+  panel(ctx, W - 300, 76, 280, 48, '#10131c', '#ff5f52');
+  if (Math.floor(time * 2) % 2 === 0) { ctx.fillStyle = '#ff5f52'; ctx.fillRect(W - 280, 92, 16, 16); }
+  pixelText(ctx, r.label, W - 252, 90, { unit: 3 });
+  pixelText(ctx, `${Math.round(r.speed * 100)}% SPEED  ·  SPACE, ENTER OR CLICK: SKIP`, W / 2, H - 27, { unit: 2, align: 'center', colour: '#c9d2e6' });
+}
