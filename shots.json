@@ -1,6 +1,6 @@
 [
   { "name": "1-action.jpg", "query": "?shot=action&seed=3" },
-  { "name": "2-goal.jpg", "query": "?shot=goal&seed=3" },
-  { "name": "3-tactics.jpg", "query": "?shot=tactics&seed=3" },
+  { "name": "2-var.jpg", "query": "?shot=var&seed=3" },
+  { "name": "3-coach.jpg", "query": "?shot=tactics&seed=3" },
   { "name": "4-fulltime.jpg", "query": "?shot=fulltime&seed=2" }
 ]

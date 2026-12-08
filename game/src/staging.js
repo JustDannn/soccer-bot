@@ -10,6 +10,7 @@ import { newCup, recordCupResult, CupScreen } from './cup.js';
 import { newCareer, recordCareerResult, CareerScreen } from './career.js';
 import { TransferScreen, marketList, bid } from './transfers.js';
 import { makeRng } from './rng.js';
+import { applyFormation } from './positions.js';
 
 const STEP = 1 / 60;
 
@@ -89,6 +90,7 @@ export function stageScene(name, seed, camera, title) {
   }
   if (name === 'fulltime') {
     let match = simulateMatch(seed, camera);
+    match.occasion = 'FLOODLIGHT CUP · SEMI-FINAL';
     camera.wide();
     camera.target.x = PITCH.length / 2;
     camera.distance = 70;
@@ -121,6 +123,8 @@ export function stageScene(name, seed, camera, title) {
     place(foxes.players[6], 84, 31, 3, -1);
     place(foxes.players[0], 103.2, 33.2);
     match.aim = { x: 104.8, y: 36.9 };
+    match.officials.ref.pos = { x: 80.5, y: 40.5 };
+    match.officials.ref.faceToward({ x: 100, y: 34 });
     gulls.tactic = 'press';
     match.stats[0].shots = 7; match.stats[0].onTarget = 3; match.stats[1].shots = 5; match.stats[1].onTarget = 2;
     camera.target.x = 84;
@@ -284,6 +288,11 @@ export function stageScene(name, seed, camera, title) {
     match.score = [1, 1];
     match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 64 }];
     gulls.tactic = 'press';
+    gulls.coached = true;
+    gulls.human = false;
+    match.coach = true;
+    gulls.orders.line = 1;
+    applyFormation(gulls, '4-3-3');
     // legs after 67 minutes: the full-backs and midfield runners have done the most running
     const legs = [0.96, 0.41, 0.63, 0.72, 0.38, 0.55, 0.47, 0.22, 0.6, 0.69, 0.51];
     gulls.players.forEach((p, i) => { p.stamina = legs[i]; });

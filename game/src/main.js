@@ -66,13 +66,15 @@ function playCompetitionMatch(coach) {
   const [homeId, awayId] = competition.kind === 'cup' ? [fixture.a, fixture.b] : [fixture.home, fixture.away];
   const mineId = competition.kind === 'cup' ? c.mine : c.club;
   const team = (id) => (competition.kind === 'career' && id === mineId ? careerClub(c) : clubById(id));
-  startMatch({ ...c.settings, home: team(homeId), away: team(awayId), purpose: coach ? 'coach' : 'match', humanSide: homeId === mineId ? 0 : 1, competition: competition.kind });
+  const occasion = competition.kind === 'cup' ? `${c.name} · ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][c.round]}` : `${c.leagueName} · MATCHDAY ${c.day + 1}`;
+  startMatch({ ...c.settings, home: team(homeId), away: team(awayId), purpose: coach ? 'coach' : 'match', humanSide: homeId === mineId ? 0 : 1, competition: competition.kind, occasion });
 }
 
 function startMatch(settings) {
   lastSettings = settings;
   match = new Match({ ...settings, seed: Math.floor(Math.random() * 1e9), humanSide: settings.humanSide ?? 0, coach: settings.purpose === 'coach' });
   match.competition = settings.competition ?? null;
+  match.occasion = settings.occasion ?? null;
   match.snapToKickoff();
   renderer = new MatchRenderer(ctx, match, retro);
   mode = 'match';

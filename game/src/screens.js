@@ -75,6 +75,7 @@ export function drawFullTime(ctx, match, time) {
   ctx.fillRect(0, 0, W, H);
   panel(ctx, W / 2 - 368, 40, 736, 656);
   pixelText(ctx, 'FULL TIME', W / 2, 60, { unit: 6, align: 'center', colour: '#ffe14a', shadow: '#c8202f' });
+  if (match.occasion) pixelText(ctx, match.occasion, W / 2, 108, { unit: 2, align: 'center', colour: '#7fe7ff' });
   drawKit(ctx, home, W / 2 - 248, 176, 5);
   drawKit(ctx, away, W / 2 + 248, 176, 5);
   pixelText(ctx, `${match.score[0]}-${match.score[1]}`, W / 2, 140, { unit: 10, align: 'center', shadow: '#000' });
