@@ -145,7 +145,10 @@ export function drawPower(ctx, match) {
   const x = 20;
   const y = ctx.canvas.height - 108;
   panel(ctx, x, y, 300, 88);
-  if (me) pixelText(ctx, fitText(`${me.number} ${me.name}`.toUpperCase(), 3, 270), x + 16, y + 14, { unit: 3, shadow: '#000' });
+  if (me) {
+    pixelText(ctx, fitText(`${me.number} ${me.name}`.toUpperCase(), 3, 220), x + 16, y + 14, { unit: 3, shadow: '#000' });
+    pixelText(ctx, me.position, x + 284, y + 18, { unit: 2, align: 'right', colour: '#7fe7ff' });
+  }
   pixelText(ctx, 'STAMINA', x + 16, y + 44, { unit: 2, colour: '#9aa6c0' });
   const ch = match.charge;
   const power = ch ? Math.min(1, ch.t / (ch.kind === 'shot' ? 0.9 : 0.7)) : 0;
