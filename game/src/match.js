@@ -70,18 +70,41 @@ export class Match {
     this.receiver = null;
     this.passFrom = null;
     this.kickingSide = side;
+    this.setKickoffSpots(side);
     for (const team of this.teams) {
       for (const p of team.players) {
-        const spot = formationPoint(team, p, this.ball, false);
-        const half = team.side === 0 ? Math.min(spot.x, PITCH.length / 2 - 1.2) : Math.max(spot.x, PITCH.length / 2 + 1.2);
-        p.home = { x: half, y: spot.y };
-        if (team.side === side && p.slot === 9) p.home = { x: PITCH.length / 2 - attackDir(side) * 0.6, y: MID_Y + 0.3 };
-        if (team.side === side && p.slot === 10) p.home = { x: PITCH.length / 2 - attackDir(side) * 1.5, y: MID_Y - 6 };
         p.stun = 0;
         p.dive = null;
         p.celebrate = 0;
       }
       team.controlled = team.human ? team.players[side === team.side ? 9 : 10] : null;
+    }
+  }
+
+  /** Each player's kick-off spot (`home`) for a kick-off taken by `side`. */
+  setKickoffSpots(side) {
+    const centre = { pos: { x: PITCH.length / 2, y: MID_Y } };
+    for (const team of this.teams) {
+      for (const p of team.players) {
+        const spot = formationPoint(team, p, centre, false);
+        const half = team.side === 0 ? Math.min(spot.x, PITCH.length / 2 - 1.2) : Math.max(spot.x, PITCH.length / 2 + 1.2);
+        p.home = { x: half, y: spot.y };
+        // the side not kicking off waits outside the centre circle
+        if (team.side !== side) {
+          const dx = p.home.x - PITCH.length / 2;
+          const dy = p.home.y - MID_Y;
+          const d = Math.hypot(dx, dy);
+          const clear = PITCH.circleRadius + 0.8;
+          if (d < clear) {
+            const ux = d > 0.01 ? dx / d : -attackDir(team.side);
+            const uy = d > 0.01 ? dy / d : 0;
+            p.home = { x: PITCH.length / 2 + ux * clear, y: MID_Y + uy * clear };
+            if ((p.home.x - PITCH.length / 2) * attackDir(team.side) > -1.2) p.home.x = PITCH.length / 2 - attackDir(team.side) * 1.2;
+          }
+        }
+        if (team.side === side && p.slot === 9) p.home = { x: PITCH.length / 2 - attackDir(side) * 0.6, y: MID_Y + 0.3 };
+        if (team.side === side && p.slot === 10) p.home = { x: PITCH.length / 2 - attackDir(side) * 1.5, y: MID_Y - 6 };
+      }
     }
   }
 
@@ -120,9 +143,24 @@ export class Match {
     return 0.18 + Math.max(0, (28 - nearGoal) / 28) * 0.45;
   }
 
+  /**
+   * Everyone walks back to their kick-off spot; the referee whistles only once all 22 are in
+   * place (after 7 seconds a straggler is put on their spot so the game never stalls).
+   */
   updateKickoff(dt) {
-    for (const team of this.teams) for (const p of team.players) { p.runTo(p.home, dt, true); p.faceToward(this.ball.pos); }
-    if (this.phaseTime > 1.6) {
+    let ready = true;
+    for (const team of this.teams) {
+      for (const p of team.players) {
+        p.runTo(p.home, dt, true);
+        p.faceToward(this.ball.pos);
+        if (Math.hypot(p.pos.x - p.home.x, p.pos.y - p.home.y) > 0.6) ready = false;
+      }
+    }
+    if (!ready && this.phaseTime > 30) {
+      this.snapToKickoff();
+      ready = true;
+    }
+    if (ready && this.phaseTime > 1.2) {
       const team = this.teams[this.kickingSide];
       const taker = team.players[9];
       taker.pos = { x: PITCH.length / 2 - attackDir(team.side) * 0.5, y: MID_Y };
@@ -537,6 +575,7 @@ export class Match {
     this.commentary.say(`GOAL! ${name} scores for ${this.teams[side].club.name} (${minute}').`, 5, true);
     for (const p of this.teams[side].players) p.celebrate = 4;
     this.celebrator = credited ?? this.teams[side].players[9];
+    this.setKickoffSpots(1 - side);
   }
 
   updateGoal(dt) {
@@ -544,11 +583,13 @@ export class Match {
     const corner = { x: goalLineX(1 - side) - attackDir(side) * 3, y: this.ball.pos.y < MID_Y ? 2 : PITCH.width - 2 };
     for (const t of this.teams) {
       for (const p of t.players) {
-        if (t.side === side && p.role !== 'GK') {
+        // the side that conceded trudges back at once; the scorers celebrate, then jog back too
+        if (t.side !== side || p.role === 'GK' || this.phaseTime > 2.6) {
+          p.celebrate = t.side === side ? Math.max(0, 2.6 - this.phaseTime) : 0;
+          p.runTo(p.home, dt, false);
+        } else if (t.side === side) {
           const target = p === this.celebrator ? corner : { x: corner.x - attackDir(side) * (2 + (p.slot % 4) * 1.5), y: corner.y + ((p.slot % 3) - 1) * 2.5 * (corner.y < MID_Y ? 1 : -1) };
           p.runTo(target, dt, true);
-        } else {
-          p.steer({ x: 0, y: 0 }, dt);
         }
       }
     }
