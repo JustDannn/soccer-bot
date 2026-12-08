@@ -1,0 +1,157 @@
+// Staged scenes for the screenshots (?shot=<name>): each sets up a real match state, runs the
+// game's own simulation forward for a moment, and freezes it. Nothing is painted in by hand.
+import { Match } from './match.js';
+import { CLUBS } from './clubs.js';
+import { PITCH, MID_Y } from './pitch.js';
+import { formationPoint } from './team-ai.js';
+import { shoot, passToMate } from './kicks.js';
+
+const STEP = 1 / 60;
+
+function run(match, seconds, camera, zoom = 46) {
+  for (let t = 0; t < seconds; t += STEP) {
+    match.update(STEP, null, camera);
+    camera.follow(match.focus(), STEP, zoom);
+  }
+}
+
+function lineUp(match, ballX, ballY, possessionSide) {
+  match.ball.place(ballX, ballY);
+  for (const team of match.teams) {
+    for (const p of team.players) {
+      const spot = formationPoint(team, p, match.ball, team.side === possessionSide);
+      p.pos = { x: spot.x, y: spot.y };
+      p.vel = { x: 0, y: 0 };
+      p.faceToward(match.ball.pos);
+    }
+  }
+}
+
+function place(p, x, y, vx = 0, vy = 0) {
+  p.pos = { x, y };
+  p.vel = { x: vx, y: vy };
+  if (vx || vy) p.facing = { x: vx / Math.hypot(vx, vy), y: vy / Math.hypot(vx, vy) };
+}
+
+/** Plays a whole computer-vs-computer match at speed, for the full-time report. */
+function simulateMatch(seed, camera) {
+  const match = new Match({ home: CLUBS[0], away: CLUBS[1], halfSeconds: 150, difficulty: 1, seed, humanSide: null });
+  match.snapToKickoff();
+  let guard = 0;
+  while (match.phase !== 'fulltime' && guard++ < 60 * 400) match.update(STEP, null, camera);
+  return match;
+}
+
+export function stageScene(name, seed, camera, title) {
+  const home = CLUBS[0];
+  const away = CLUBS[1];
+  if (name === 'title') {
+    const match = new Match({ home, away, halfSeconds: 600, seed, humanSide: null });
+    match.snapToKickoff();
+    run(match, 6, camera, 60);
+    title.home = 0;
+    title.away = 1;
+    return { match, mode: 'title' };
+  }
+  if (name === 'fulltime') {
+    let match = simulateMatch(seed, camera);
+    camera.wide();
+    camera.target.x = PITCH.length / 2;
+    camera.distance = 70;
+    camera.update();
+    return { match, mode: 'fulltime' };
+  }
+
+  const match = new Match({ home, away, halfSeconds: 240, seed, humanSide: 0 });
+  const [gulls, foxes] = match.teams;
+  match.half = 2;
+  match.phase = 'play';
+  match.stats[0].possession = 1630; match.stats[1].possession = 1410;
+
+  if (name === 'action') {
+    // 78th minute, 1-1: Marlow arrives at the edge of the box and strikes for the far top corner.
+    match.clock = 78 * 60 + 9;
+    match.score = [1, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 64 }];
+    lineUp(match, 86, 27, 0);
+    const shooter = gulls.players[9];
+    place(shooter, 86.4, 27.2, 3, 0.8);
+    match.ball.place(87.1, 27.4);
+    match.ball.owner = shooter;
+    gulls.controlled = shooter;
+    place(gulls.players[10], 93, 40, 4, -1);
+    place(gulls.players[8], 88, 18, 3, 2);
+    place(foxes.players[2], 90.6, 30.5, -3, -1.2);
+    place(foxes.players[3], 95.5, 36.5, -2, -1);
+    place(foxes.players[1], 96, 23, -2, 1);
+    place(foxes.players[6], 84, 31, 3, -1);
+    place(foxes.players[0], 103.2, 33.2);
+    match.aim = { x: 104.8, y: 36.9 };
+    match.stats[0].shots = 7; match.stats[0].onTarget = 3; match.stats[1].shots = 5; match.stats[1].onTarget = 2;
+    camera.target.x = 84;
+    camera.distance = 35;
+    shoot(match, shooter, MID_Y + 3.0, 0.84, 0.25);
+    run(match, 0.36, camera, 35);
+    match.commentary.say('Marlow lets fly from the edge of the box!', 3, true);
+    match.excitement = 0.95;
+    match.frozen = true;
+    return { match, mode: 'match', time: 7 };
+  }
+
+  if (name === 'goal') {
+    match.clock = 81 * 60 + 40;
+    match.score = [1, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 64 }];
+    lineUp(match, 98, 30, 0);
+    const scorer = gulls.players[10];
+    place(scorer, 96.5, 31, 5, 1);
+    place(foxes.players[0], 103.6, 34.8);
+    place(foxes.players[2], 99, 33, -1, 0);
+    match.ball.place(105.9, 35.9);
+    match.ball.pos.z = 1.1;
+    match.ball.vel = { x: 3, y: 0.5, z: -1 };
+    match.ball.lastTouch = scorer;
+    camera.target.x = 92;
+    camera.distance = 32;
+    match.scoreGoal(0, scorer);
+    run(match, 1.6, camera, 30);
+    match.frozen = true;
+    return { match, mode: 'match', time: 9 };
+  }
+
+  if (name === 'build') {
+    // 34th minute, 0-0: Hollis carries it through midfield as the Foxes press, a pass charging.
+    match.half = 1;
+    match.clock = 33 * 60 + 52;
+    match.score = [0, 0];
+    match.scorers = [];
+    lineUp(match, 47, 24, 0);
+    const carrier = gulls.players[7];
+    place(carrier, 46.5, 23.5, 4.5, 1.2);
+    match.ball.place(47.1, 23.7);
+    match.ball.owner = carrier;
+    gulls.controlled = carrier;
+    carrier.stamina = 0.58;
+    place(foxes.players[7], 50.5, 26, -5, -1.5);
+    place(foxes.players[6], 49.8, 19.6, -4, 2.4);
+    place(gulls.players[9], 66, 37, 5.5, 0.5);
+    place(gulls.players[10], 63, 20, 5, 1);
+    place(gulls.players[8], 52, 50, 4, 0);
+    for (const p of foxes.players) if (p.slot >= 1 && p.slot <= 4) p.pos.x -= 3;
+    camera.target.x = 52;
+    run(match, 0.25, camera, 46);
+    match.charge = { kind: 'pass', t: 0.42 };
+    match.aim = { x: gulls.players[9].pos.x + 2, y: gulls.players[9].pos.y };
+    match.commentary.say('Hollis looks up... the Foxes close in, two of them.', 3);
+    match.stats[0].passes = 142; match.stats[0].passesDone = 121; match.stats[1].passes = 118; match.stats[1].passesDone = 97;
+    match.excitement = 0.45;
+    match.frozen = true;
+    return { match, mode: 'match', time: 5 };
+  }
+  // default: the live kick-off
+  match.snapToKickoff();
+  run(match, 3, camera);
+  return { match, mode: 'match' };
+}
+
+void passToMate;
