@@ -12,7 +12,7 @@ import { withReplayFrame } from './replay.js';
 import { drawVarLine, drawVarOverlay } from './var.js';
 import { matchDay } from './pitches.js';
 import { drawWeather } from './weather.js';
-import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner, drawReplayTag } from './hud.js';
+import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner, drawReplayTag, drawSwitchTag } from './hud.js';
 
 export class MatchRenderer {
   constructor(ctx, match, retro = true) {
@@ -74,7 +74,8 @@ export class MatchRenderer {
 
     if (retro) {
       this.pixels.present(this.ctx);
-      if (human && human.controlled && match.phase !== 'goal' && hud) drawNameTag(this.ctx, cam, human.controlled);
+      if (human && human.controlled && match.phase !== 'goal' && hud && !match.replay) drawNameTag(this.ctx, cam, human.controlled);
+      if (human && human.nextSwitch && hud && !match.replay) drawSwitchTag(this.ctx, cam, human.nextSwitch);
       scanlines(this.ctx);
     }
     if (!hud) return;

@@ -39,6 +39,14 @@ export function drawPlayer(ctx, cam, p, time, controlled) {
 
   drawShadowsOf(ctx, cam, p.pos.x, p.pos.y, 1);
   if (controlled) drawControlRing(ctx, cam, p, time);
+  if (!controlled && p.team.nextSwitch === p) {
+    const f = cam.project(p.pos.x, p.pos.y, 0);
+    ctx.strokeStyle = '#7fe7ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y, f.scale * 0.6, f.scale * 0.25, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   ctx.save();
   ctx.translate(foot.x, foot.y);

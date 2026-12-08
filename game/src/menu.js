@@ -116,7 +116,7 @@ export class Menu {
     if (this.screen === 'controls') {
       pixelText(ctx, 'CONTROLS', W / 2, 120, { unit: 7, align: 'center', colour: '#ffe14a', shadow: '#c8202f' });
       drawControls(ctx, W / 2 - 352, 240, 704);
-      const back = { id: 'back', x: W / 2 - 104, y: 440, w: 208, h: 44 };
+      const back = { id: 'back', x: W / 2 - 104, y: 488, w: 208, h: 44 };
       this.buttons.push(back);
       button(ctx, back, '< BACK (ESC)', '#2c3346');
       return;

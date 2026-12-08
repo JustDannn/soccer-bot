@@ -259,14 +259,34 @@ export class Match {
   /** Keyboard and mouse drive the controlled player: run, sprint, pass, lob, shoot, tackle, press, switch. */
   humanControl(team, dt, input, camera) {
     const ball = this.ball;
-    if (ball.owner && ball.owner.team === team && ball.owner.role !== 'GK') team.controlled = ball.owner;
+    team.switchLock = Math.max(0, (team.switchLock ?? 0) - dt);
+    team.switchFlash = Math.max(0, (team.switchFlash ?? 0) - dt);
+    team.nextSwitch = null;
+    if (ball.owner && ball.owner.team === team && ball.owner.role !== 'GK') {
+      team.controlled = ball.owner;
+      team.switchLock = 0;
+    }
     let me = team.controlled;
     if (!ball.owner || ball.owner.team !== team) {
-      const nearest = this.nearestOutfield(team, ball.pos);
-      const swap = input.hit('KeyQ') || input.hit('Tab');
-      const far = me && Math.hypot(me.pos.x - ball.pos.x, me.pos.y - ball.pos.y);
-      const near = Math.hypot(nearest.pos.x - ball.pos.x, nearest.pos.y - ball.pos.y);
-      if (!me || swap || (this.receiver !== me && far - near > 9)) team.controlled = me = nearest;
+      const order = this.switchOrder(team);
+      const nearest = order[0];
+      // Q or Tab always changes player: the best-placed one first, then down the list on repeated presses
+      const candidates = order.slice(0, 4);
+      const at = candidates.indexOf(me);
+      team.nextSwitch = at < 0 ? candidates[0] : candidates[(at + 1) % candidates.length];
+      if ((input.hit('KeyQ') || input.hit('Tab')) && team.nextSwitch && team.nextSwitch !== me) {
+        team.controlled = me = team.nextSwitch;
+        team.switchLock = 2; // a manual choice holds for two seconds before auto-switching may take over again
+        team.switchFlash = 0.6;
+        team.nextSwitch = null;
+      }
+      const target = this.switchPoint();
+      const far = me && Math.hypot(me.pos.x - target.x, me.pos.y - target.y);
+      const near = nearest && Math.hypot(nearest.pos.x - target.x, nearest.pos.y - target.y);
+      if (!me || (nearest && this.receiver !== me && far - near > 9 && team.switchLock <= 0)) {
+        team.controlled = me = nearest;
+        team.switchFlash = 0.4;
+      }
     }
     if (!me) return;
     const move = input.moveVector();
@@ -387,6 +407,21 @@ export class Match {
       if (score > bestScore) { bestScore = score; best = m; }
     }
     return best;
+  }
+
+  /** Where the ball is going: the carrier's next stride, or where a loose ball will stop. */
+  switchPoint() {
+    const ball = this.ball;
+    const o = ball.owner;
+    return o ? { x: o.pos.x + o.vel.x * 0.3, y: o.pos.y + o.vel.y * 0.3 } : ball.restPoint();
+  }
+
+  /** Outfield players by how quickly they could get to the ball's path, for switching player. */
+  switchOrder(team) {
+    const ball = this.ball;
+    const aim = this.switchPoint();
+    const score = (p) => Math.min(Math.hypot(p.pos.x - ball.pos.x, p.pos.y - ball.pos.y), Math.hypot(p.pos.x - aim.x, p.pos.y - aim.y) + 2);
+    return team.players.filter((p) => p.role !== 'GK').sort((a, b) => score(a) - score(b));
   }
 
   nearestOutfield(team, pos) {

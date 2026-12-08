@@ -155,8 +155,15 @@ export function drawPower(ctx, match) {
   const tactic = TACTICS[team.tactic ?? 'balanced'];
   const label = `TACTIC: ${tactic.label}`;
   const fill = team.tactic === 'press' ? '#c8202f' : team.tactic === 'deep' ? '#1d2b53' : INK;
-  panel(ctx, x, y - 40, textWidth(label, 2) + 32, 36, fill);
+  const chipW = textWidth(label, 2) + 32;
+  panel(ctx, x, y - 40, chipW, 36, fill);
   pixelText(ctx, label, x + 16, y - 28, { unit: 2, shadow: '#000' });
+  // defending: remind the player how to change man
+  const owner = match.ball.owner;
+  if (!owner || owner.team !== team) {
+    panel(ctx, x + chipW + 8, y - 40, 176, 36, team.switchFlash > 0 ? '#7fe7ff' : INK);
+    pixelText(ctx, 'Q/TAB SWITCH', x + chipW + 24, y - 28, { unit: 2, colour: team.switchFlash > 0 ? '#10131c' : '#7fe7ff' });
+  }
 }
 
 export function drawGoalBanner(ctx, match, time) {
@@ -254,4 +261,14 @@ export function drawReplayTag(ctx, match, time) {
   if (Math.floor(time * 2) % 2 === 0) { ctx.fillStyle = '#ff5f52'; ctx.fillRect(W - 280, 92, 16, 16); }
   pixelText(ctx, r.label, W - 252, 90, { unit: 3 });
   pixelText(ctx, `${Math.round(r.speed * 100)}% SPEED  ·  SPACE, ENTER OR CLICK: SKIP`, W / 2, H - 27, { unit: 2, align: 'center', colour: '#c9d2e6' });
+}
+
+/** A small "Q" over the player that Q / Tab would switch to. */
+export function drawSwitchTag(ctx, cam, p) {
+  const c = cam.project(p.pos.x, p.pos.y, 0);
+  const x = Math.round(c.x / 4) * 4 + 36;
+  const y = Math.round(c.y / 4) * 4 - 12;
+  ctx.fillStyle = '#10131c';
+  ctx.fillRect(x - 10, y - 4, 20, 22);
+  pixelText(ctx, 'Q', x + 1, y, { unit: 2, align: 'center', colour: '#7fe7ff' });
 }

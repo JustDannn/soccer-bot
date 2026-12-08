@@ -208,7 +208,7 @@ export function drawTacticsBoard(ctx, match, time) {
   panel(ctx, 40, 600, W - 80, 100);
   const keys = match.coach
     ? [['1/2/3', 'TACTIC'], ['F', 'FORMATION'], ['SPACE', 'SHOUT: PRESS'], ['S', 'FRESH LEGS'], ['CLICK', 'ORDERS / SUBS'], ['P', 'COACH DESK'], ['N', 'SOUND'], ['G', 'RETRO/SMOOTH']]
-    : [['WASD', 'RUN'], ['SHIFT', 'SPRINT'], ['MOUSE', 'AIM'], ['CLICK', 'PASS / SLIDE'], ['R-CLICK', 'LOFTED BALL'], ['E', 'THROUGH BALL'], ['SPACE', 'SHOOT / PRESS'], ['Q', 'SWITCH PLAYER']];
+    : [['WASD', 'RUN'], ['SHIFT', 'SPRINT'], ['MOUSE', 'AIM'], ['CLICK', 'PASS / SLIDE'], ['R-CLICK', 'LOFTED BALL'], ['E', 'THROUGH BALL'], ['SPACE', 'SHOOT / PRESS'], ['Q / TAB', 'SWITCH PLAYER']];
   keys.forEach(([k, a], i) => {
     const x = 60 + (i % 4) * 296;
     const y = 620 + Math.floor(i / 4) * 36;

@@ -44,6 +44,10 @@ export function drawPixelPlayer(ctx, cam, p, time, controlled) {
   put(c.x - 3, c.y, 'rgba(0,0,0,0.45)', 7, 1);
   put(c.x - 2, c.y + 1, 'rgba(0,0,0,0.3)', 5, 1);
   if (controlled) pixelRing(ctx, c.x, c.y, 6, 2, '#ffe14a');
+  // just switched to: a second, wider ring flashes round the new man
+  if (controlled && p.team.switchFlash > 0 && Math.floor(time * 12) % 2 === 0) pixelRing(ctx, c.x, c.y, 10, 4, '#ffffff');
+  // who Q / Tab would switch to next: a small cyan ring at his feet
+  if (!controlled && p.team.nextSwitch === p) pixelRing(ctx, c.x, c.y, 5, 2, '#7fe7ff');
 
   const f = p.facing.x >= 0 ? 1 : -1;
   if (p.slide > 0) {

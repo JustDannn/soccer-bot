@@ -216,6 +216,26 @@ export function stageScene(name, seed, camera, title) {
     match.frozen = true;
     return { match, mode: 'match', time: 6 };
   }
+  if (name === 'defend') {
+    // the Foxes break; you have just switched to Hollis (Q), and Q would pick Ardent next
+    match.half = 1;
+    match.clock = 41 * 60 + 2;
+    match.score = [0, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }];
+    lineUp(match, 55, 30, 1);
+    const carrier = foxes.players[7];
+    place(carrier, 55, 30, -5, 0.5);
+    match.ball.place(54.4, 30);
+    match.ball.owner = carrier;
+    camera.target.x = 52;
+    run(match, 0.4, camera, 46);
+    const order = match.switchOrder(gulls);
+    gulls.controlled = order[1];
+    gulls.nextSwitch = order[0];
+    gulls.switchFlash = 0.5;
+    match.frozen = true;
+    return { match, mode: 'match', time: 4 };
+  }
   if (name === 'tactics') {
     // 67th minute, 1-1: the Gulls manager pauses to send the team into a high press. The match is
     // played forward at speed first, so every player's stamina is what the running left them.

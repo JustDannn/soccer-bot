@@ -47,15 +47,16 @@ export function button(ctx, b, text, fill, colour = '#ffffff') {
 }
 
 export function drawControls(ctx, x, y, w) {
-  panel(ctx, x, y, w, 192);
   const rows = [
     ['WASD/ARROWS', 'RUN', 'SHIFT', 'SPRINT'],
     ['MOUSE', 'AIM', 'LEFT CLICK', 'PASS (HOLD)'],
     ['RIGHT CLICK', 'LOFTED BALL', 'SPACE', 'SHOOT (HOLD)'],
-    ['E', 'THROUGH BALL', 'CLICK NO BALL', 'TACKLE'],
-    ['HOLD SPACE', 'TEAM PRESS', '1/2/3 · Q', 'TACTIC · SWITCH'],
-    ['P / ESC', 'TEAM TALK', 'H · N · G', 'MAP · SOUND · LOOK'],
+    ['E', 'THROUGH BALL', 'CLICK NO BALL', 'SLIDE TACKLE'],
+    ['Q / TAB', 'SWITCH PLAYER', 'HOLD SPACE', 'TEAM PRESS'],
+    ['1/2/3', 'TACTIC', 'P / ESC', 'TEAM TALK'],
+    ['H', 'HIDE MAP', 'N · G', 'SOUND · LOOK'],
   ];
+  panel(ctx, x, y, w, rows.length * 28 + 24);
   rows.forEach((r, i) => {
     const yy = y + 16 + i * 28;
     pixelText(ctx, r[0], x + 16, yy, { unit: 2, colour: '#ffe14a' });
