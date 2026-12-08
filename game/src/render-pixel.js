@@ -131,19 +131,33 @@ export function pixelRing(ctx, cx, cy, rx, ry, colour) {
 
 export function drawPixelBall(ctx, cam, ball) {
   const put = plotter(ctx);
-  for (let i = 0; i < ball.trail.length; i += 2) {
+  // the flight streak: a solid line through the last points of the flight, hot near the ball
+  const n = ball.trail.length;
+  let prev = null;
+  for (let i = 0; i < n; i++) {
     const t = ball.trail[i];
-    const c = cell(cam, t.x, t.y, t.z + 0.2);
-    put(c.x, c.y, i > ball.trail.length / 2 ? '#dfe5ea' : '#9aa2ad');
+    const c = cell(cam, t.x, t.y, t.z + 0.22);
+    if (prev) {
+      const steps = Math.max(Math.abs(c.x - prev.x), Math.abs(c.y - prev.y), 1);
+      const colour = i > n * 0.66 ? '#fffbe8' : i > n * 0.33 ? '#ffd23f' : '#ffb47a';
+      for (let k = 0; k < steps; k++) put(Math.round(prev.x + ((c.x - prev.x) * k) / steps), Math.round(prev.y + ((c.y - prev.y) * k) / steps), colour, 1, i > n * 0.5 ? 2 : 1);
+    }
+    prev = c;
   }
+  // its shadow on the grass, and while it is in the air a dotted drop line that shows the height
   const s = cell(cam, ball.pos.x, ball.pos.y, 0);
-  put(s.x - 1, s.y, 'rgba(0,0,0,0.5)', 3, 1);
+  put(s.x - 1, s.y, 'rgba(0,0,0,0.55)', 3, 1);
   const b = cell(cam, ball.pos.x, ball.pos.y, ball.pos.z + 0.22);
-  const big = ball.pos.z > 1.2;
-  const size = big ? 3 : 2;
-  put(b.x - 1, b.y - 1, '#ffffff', size, size);
+  if (b.y < s.y - 3) for (let y = s.y - 2; y > b.y + 2; y -= 2) put(s.x, y, 'rgba(0,0,0,0.35)');
+  // the ball itself: white with a dark rim so it reads on grass, crowd and lines alike
+  const size = ball.pos.z > 1.2 ? 4 : 3;
+  const x0 = b.x - (size >> 1);
+  const y0 = b.y - (size >> 1);
+  put(x0 - 1, y0, '#10131c', size + 2, size);
+  put(x0, y0 - 1, '#10131c', size, size + 2);
+  put(x0, y0, '#ffffff', size, size);
   const spot = Math.floor(ball.spin) % 4;
-  put(b.x - 1 + (spot & 1), b.y - 1 + (spot >> 1), '#111111');
+  put(x0 + (spot & 1), y0 + (spot >> 1), '#2a2f3a');
 }
 
 export function drawPixelReceiver(ctx, cam, mate) {

@@ -1,12 +1,13 @@
 // Floodlight Derby: boots the canvas, runs the fixed-step game loop and switches between the
-// title screen, the match, the pause card and the full-time report. ?shot=<scene> opens one of
+// title screen, the match, the team-talk board (paused) and the full-time report. ?shot=<scene> opens one of
 // the staged scenes in staging.js instead (used to take the screenshots).
 import { Match } from './match.js';
 import { BroadcastCamera } from './camera.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { MatchRenderer } from './render-match.js';
-import { TitleScreen, drawPause, drawFullTime } from './screens.js';
+import { TitleScreen, drawFullTime } from './screens.js';
+import { drawTacticsBoard, chooseTactic } from './tactics-board.js';
 import { CLUBS } from './clubs.js';
 import { stageScene } from './staging.js';
 
@@ -62,6 +63,7 @@ function step(dt) {
     if (match.phase === 'fulltime' && match.phaseTime > 2.5) mode = 'fulltime';
   } else if (mode === 'paused') {
     if (input.hit('KeyP') || input.hit('Escape')) mode = 'match';
+    chooseTactic(match, input);
     if (input.hit('KeyM')) { mode = 'title'; attractMatch(); }
   } else if (mode === 'fulltime') {
     camera.follow(match.ball, dt, 70);
@@ -76,7 +78,7 @@ function step(dt) {
 function draw() {
   renderer.draw(match, camera, time, { hud: mode !== 'title', aim: mode === 'match' });
   if (mode === 'title') title.draw(ctx, time);
-  if (mode === 'paused') drawPause(ctx);
+  if (mode === 'paused') drawTacticsBoard(ctx, match, time);
   if (mode === 'fulltime') drawFullTime(ctx, match, time);
 }
 

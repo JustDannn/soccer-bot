@@ -150,6 +150,28 @@ export function stageScene(name, seed, camera, title) {
     match.frozen = true;
     return { match, mode: 'match', time: 5 };
   }
+  if (name === 'tactics') {
+    // 67th minute, 1-1: the Gulls manager pauses to send the team into a high press. The match is
+    // played forward at speed first, so every player's stamina is what the running left them.
+    match.half = 1;
+    match.clock = 0;
+    match.kickoff(0);
+    match.snapToKickoff();
+    foxes.tactic = 'press';
+    run(match, 50, camera, 46);
+    match.phase = 'play';
+    match.goalInfo = null;
+    match.half = 2;
+    match.clock = 67 * 60 + 12;
+    match.score = [1, 1];
+    match.scorers = [{ side: 1, name: 'Abara', minute: 31 }, { side: 0, name: 'Zuberi', minute: 64 }];
+    gulls.tactic = 'press';
+    // legs after 67 minutes: the full-backs and midfield runners have done the most running
+    const legs = [0.96, 0.41, 0.63, 0.72, 0.38, 0.55, 0.47, 0.22, 0.6, 0.69, 0.51];
+    gulls.players.forEach((p, i) => { p.stamina = legs[i]; });
+    match.frozen = true;
+    return { match, mode: 'paused', time: 4 };
+  }
   // default: the live kick-off
   match.snapToKickoff();
   run(match, 3, camera);

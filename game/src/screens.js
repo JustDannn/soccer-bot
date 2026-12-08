@@ -1,5 +1,5 @@
 // The menus around a match, in 8-bit style: the title screen with club and match setup (over a
-// live computer-vs-computer match), the pause card, and the full-time report with the stats sheet.
+// live computer-vs-computer match) and the full-time report with the stats sheet.
 import { CLUBS } from './clubs.js';
 import { formatClock, panel } from './hud.js';
 import { pixelText, textWidth } from './pixel-font.js';
@@ -139,16 +139,6 @@ export function drawControls(ctx, x, y, w) {
   });
 }
 
-export function drawPause(ctx) {
-  const W = ctx.canvas.width;
-  const H = ctx.canvas.height;
-  ctx.fillStyle = 'rgba(4,8,18,0.6)';
-  ctx.fillRect(0, 0, W, H);
-  pixelText(ctx, 'PAUSED', W / 2, 150, { unit: 8, align: 'center', colour: '#ffe14a', shadow: '#c8202f' });
-  pixelText(ctx, 'P OR ESC: PLAY ON  ·  M: MAIN MENU  ·  G: RETRO/SMOOTH', W / 2, 230, { unit: 2, align: 'center' });
-  drawControls(ctx, W / 2 - 352, 280, 704);
-}
-
 /** The full-time report: result, scorers, the stats sheet and the player of the match. */
 export function drawFullTime(ctx, match, time) {
   const W = ctx.canvas.width;
@@ -165,7 +155,7 @@ export function drawFullTime(ctx, match, time) {
   pixelText(ctx, away.name.toUpperCase(), W / 2 + 248, 248, { unit: 2, align: 'center' });
   for (const side of [0, 1]) {
     const goals = match.scorers.filter((g) => g.side === side).map((g) => `* ${g.name} ${g.minute}'`.toUpperCase());
-    goals.slice(0, 4).forEach((t, i) => pixelText(ctx, t, W / 2 + (side === 0 ? -248 : 248), 272 + i * 20, { unit: 2, align: 'center', colour: '#c9d2e6' }));
+    goals.slice(0, 3).forEach((t, i) => pixelText(ctx, t, W / 2 + (side === 0 ? -248 : 248), 272 + i * 20, { unit: 2, align: 'center', colour: '#c9d2e6' }));
   }
   const s = match.stats;
   const poss = s[0].possession + s[1].possession || 1;
@@ -179,22 +169,23 @@ export function drawFullTime(ctx, match, time) {
     ['CORNERS', s[0].corners, s[1].corners],
   ];
   rows.forEach((r, i) => {
-    const y = 368 + i * 32;
+    const y = 344 + i * 36;
     const a = Number.parseFloat(r[1]);
     const b = Number.parseFloat(r[2]);
     const share = r[3] ?? (a + b > 0 ? a / (a + b) : 0.5);
     const split = Math.round((600 * share) / 4) * 4;
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fillRect(W / 2 - 300, y - 4, 600, 24);
+    // a thick split bar in the two clubs' colours, so the sheet reads as a chart at a glance
     ctx.fillStyle = home.shirt;
-    ctx.fillRect(W / 2 - 300, y + 20, split, 4);
+    ctx.fillRect(W / 2 - 300, y + 20, split - 4, 8);
     ctx.fillStyle = away.shirt;
-    ctx.fillRect(W / 2 - 300 + split, y + 20, 600 - split, 4);
+    ctx.fillRect(W / 2 - 300 + split, y + 20, 600 - split, 8);
     pixelText(ctx, String(r[1]), W / 2 - 288, y, { unit: 2 });
     pixelText(ctx, String(r[2]), W / 2 + 288, y, { unit: 2, align: 'right' });
     pixelText(ctx, r[0], W / 2, y, { unit: 2, align: 'center', colour: '#9aa6c0' });
   });
-  pixelText(ctx, `PLAYER OF THE MATCH: ${playerOfTheMatch(match)}`.toUpperCase(), W / 2, 604, { unit: 2, align: 'center', colour: '#ffe14a' });
+  pixelText(ctx, `PLAYER OF THE MATCH: ${playerOfTheMatch(match)}`.toUpperCase(), W / 2, 608, { unit: 2, align: 'center', colour: '#ffe14a' });
   if (Math.floor(time * 2) % 2 === 0) pixelText(ctx, `R: REMATCH  ·  ENTER: MENU  ·  WHISTLE AT ${formatClock(match.clock)}`, W / 2, 640, { unit: 2, align: 'center' });
 }
 

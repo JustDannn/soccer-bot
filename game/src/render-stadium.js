@@ -23,15 +23,16 @@ export class Stadium {
         this.fans.push({ x: x + rng() * 0.3, y, z, colour, side: club === homeClub ? 0 : club === awayClub ? 1 : -1, phase: rng() * 6.28, flag: rng() < 0.03, skin: ['#f1c9a5', '#c68b59', '#8d5524', '#e0ac69'][Math.floor(rng() * 4)] });
       }
     }
-    // End stands behind each goal.
+    // End stands behind each goal, each packed with the fans of the team attacking that end, so a
+    // goal is scored right in front of the people it belongs to.
     for (const end of [0, 1]) {
       for (let row = 0; row < 10; row++) {
         const x = end === 0 ? -7 - row * 1.05 : PITCH.length + 7 + row * 1.05;
         const z = 1.2 + row * 0.82;
         for (let y = -6; y <= PITCH.width + 5; y += 0.62) {
-          const club = end === 0 ? homeClub : awayClub;
+          const club = end === 0 ? awayClub : homeClub;
           const colour = rng() < 0.75 ? club.crowd[Math.floor(rng() * club.crowd.length)] : neutral[Math.floor(rng() * neutral.length)];
-          this.fans.push({ x, y: y + rng() * 0.3, z, colour, side: end, phase: rng() * 6.28, flag: rng() < 0.03, skin: '#e0ac69' });
+          this.fans.push({ x, y: y + rng() * 0.3, z, colour, side: 1 - end, phase: rng() * 6.28, flag: rng() < 0.03, skin: '#e0ac69' });
         }
       }
     }
@@ -154,9 +155,10 @@ export class Stadium {
       const club = clubs[cheer];
       // the celebrating fans the camera can see light the flares and throw the confetti
       const seen = this.fans.filter((f) => {
-        if (f.side !== cheer || f.y <= PITCH.width) return false;
+        const end = f.x < 0 || f.x > PITCH.length;
+        if (f.side !== cheer || (!end && f.y <= PITCH.width)) return false;
         const p = cam.project(f.x, f.y, f.z);
-        return p.x > 80 && p.x < cam.width - 80 && p.y > 30 && p.y < cam.height * 0.4;
+        return p.x > 80 && p.x < cam.width - 80 && p.y > 30 && p.y < cam.height * (end ? 0.7 : 0.4);
       });
       if (seen.length) {
         this.flareFans ??= Array.from({ length: 7 }, () => seen[Math.floor(Math.random() * seen.length)]);
