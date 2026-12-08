@@ -15,6 +15,7 @@ export class Ball {
     this.spin = 0; // visual roll angle
     this.trail = [];
     this.events = []; // 'post', 'net', 'bounce' for sound and crowd
+    this.conditions = { roll: 1, drift: 0 }; // the weather's grip on the grass and crosswind (weather.js)
   }
 
   place(x, y) {
@@ -34,7 +35,7 @@ export class Ball {
     const v = this.speed();
     if (v < 0.1) return { x: this.pos.x, y: this.pos.y };
     const airTime = this.pos.z > 0.05 || this.vel.z > 0.5 ? (this.vel.z + Math.sqrt(this.vel.z ** 2 + 2 * GRAVITY * this.pos.z)) / GRAVITY : 0;
-    const roll = (v * v) / (2 * 3.4);
+    const roll = (v * v) / (2 * 3.4 * this.conditions.roll);
     const d = v * airTime * 0.92 + roll;
     return { x: this.pos.x + (this.vel.x / v) * d, y: this.pos.y + (this.vel.y / v) * d };
   }
@@ -74,6 +75,7 @@ export class Ball {
       const airborne = this.pos.z > 0.001 || this.vel.z > 0.001;
       if (airborne) {
         this.vel.z -= GRAVITY * h;
+        this.vel.y += this.conditions.drift * h;
         const drag = Math.exp(-0.09 * h);
         this.vel.x *= drag;
         this.vel.y *= drag;
@@ -88,7 +90,7 @@ export class Ball {
       } else {
         const v = this.speed();
         if (v > 0) {
-          const nv = Math.max(0, v - (3.0 + 0.12 * v) * h);
+          const nv = Math.max(0, v - (3.0 + 0.12 * v) * this.conditions.roll * h);
           this.vel.x *= nv / v;
           this.vel.y *= nv / v;
         }

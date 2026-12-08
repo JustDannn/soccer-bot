@@ -7,6 +7,8 @@ import { drawPitch, goalPieces } from './render-pitch.js';
 import { drawPlayer, drawBall, drawAim, drawReceiver } from './render-players.js';
 import { drawPixelPlayer, drawPixelBall, drawPixelReceiver } from './render-pixel.js';
 import { PixelScreen } from './pixel-screen.js';
+import { matchDay } from './pitches.js';
+import { drawWeather } from './weather.js';
 import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag } from './hud.js';
 
 export class MatchRenderer {
@@ -15,6 +17,7 @@ export class MatchRenderer {
     this.retro = retro;
     this.pixels = new PixelScreen(ctx.canvas.width / 4, ctx.canvas.height / 4);
     this.stadium = new Stadium(match.teams[0].club, match.teams[1].club);
+    this.theme = matchDay(match.day);
   }
 
   draw(match, cam, time, { hud = true, aim = true } = {}) {
@@ -24,11 +27,11 @@ export class MatchRenderer {
     ctx.retro = retro;
     ctx.minLine = retro ? 4 : 1.2;
     const cheer = match.phase === 'goal' && match.goalInfo ? match.goalInfo.side : -1;
-    this.stadium.drawSky(ctx, cam, time);
-    this.stadium.drawStands(ctx, cam, time, match.excitement, cheer);
+    this.stadium.drawSky(ctx, cam, time, this.theme);
+    this.stadium.drawStands(ctx, cam, time, match.excitement, cheer, this.theme.standSnow);
     this.stadium.drawFlares(ctx, cam, cheer, match.teams.map((t) => t.club));
     this.stadium.drawBoards(ctx, cam, time);
-    drawPitch(ctx, cam);
+    drawPitch(ctx, cam, this.theme);
 
     // sprites are placed on whole pixels of the small canvas, outside the 1/4 scale
     const sprite = (fn) => () => {
@@ -46,7 +49,7 @@ export class MatchRenderer {
         items.push({ depth: p.pos.y, draw: sprite(() => (retro ? drawPixelPlayer : drawPlayer)(ctx, cam, p, time, mine)) });
       }
     }
-    items.push({ depth: match.ball.pos.y - 0.05, draw: sprite(() => (retro ? drawPixelBall : drawBall)(ctx, cam, match.ball)) });
+    items.push({ depth: match.ball.pos.y - 0.05, draw: sprite(() => (retro ? drawPixelBall : drawBall)(ctx, cam, match.ball, this.theme.ball)) });
     for (const side of [0, 1]) for (const piece of goalPieces(side, match.ball)) items.push({ depth: piece.depth, draw: () => piece.draw(ctx, cam) });
     items.sort((a, b) => b.depth - a.depth);
 
@@ -56,6 +59,7 @@ export class MatchRenderer {
       if (holder && match.charge?.kind !== 'shot') sprite(() => (retro ? drawPixelReceiver(ctx, cam, match.previewMate) : drawReceiver(ctx, cam, match.previewMate, time)))();
     }
     for (const it of items) it.draw();
+    drawWeather(ctx, this.theme, time);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     if (retro) {

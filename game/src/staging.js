@@ -45,12 +45,13 @@ function simulateMatch(seed, camera) {
 export function stageScene(name, seed, camera, title) {
   const home = CLUBS[0];
   const away = CLUBS[1];
-  if (name === 'title') {
+  if (name === 'title' || name === 'setup') {
     const match = new Match({ home, away, halfSeconds: 600, seed, humanSide: null });
     match.snapToKickoff();
     run(match, 6, camera, 60);
-    title.home = 0;
-    title.away = 1;
+    if (name === 'setup') {
+      Object.assign(title, { screen: 'setup', purpose: 'match', group: 0, home: 0, away: 1, ground: 0, season: 3, weather: 3 });
+    }
     return { match, mode: 'title' };
   }
   if (name === 'fulltime') {

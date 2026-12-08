@@ -9,6 +9,7 @@ import { Player } from './player.js';
 import { updateTeamAI, tryTackle, formationPoint, TACTICS } from './team-ai.js';
 import { passToMate, passToPoint, lobToPoint, shoot } from './kicks.js';
 import { Commentary } from './commentary.js';
+import { ballConditions } from './weather.js';
 
 const HALF_MATCH_SECONDS = 45 * 60;
 
@@ -17,9 +18,12 @@ function makeStats() {
 }
 
 export class Match {
-  constructor({ home, away, halfSeconds = 150, difficulty = 1, seed = 7, humanSide = 0 }) {
+  constructor({ home, away, halfSeconds = 150, difficulty = 1, seed = 7, humanSide = 0, day = {}, coach = false }) {
     this.rng = makeRng(seed);
     this.ball = new Ball();
+    this.day = day; // ground, season and weather (pitches.js, weather.js)
+    this.ball.conditions = ballConditions(day.weather);
+    this.coach = coach; // coach mode: the human manages the team and the computer plays it
     this.halfSeconds = halfSeconds;
     this.difficulty = difficulty;
     this.clock = 0;
@@ -36,7 +40,8 @@ export class Match {
     this.goalInfo = null;
     this.restart = null;
     this.frozen = false;
-    this.teams = [home, away].map((club, side) => this.makeTeam(club, side, side === humanSide));
+    this.teams = [home, away].map((club, side) => this.makeTeam(club, side, side === humanSide && !coach));
+    if (coach && humanSide != null) this.teams[humanSide].coached = true;
     this.firstKick = 0;
     this.kickoff(0);
     this.commentary.say(`Floodlights on at ${home.city}: ${home.name} against ${away.name}.`, 4);
@@ -179,7 +184,7 @@ export class Match {
     this.clock += dt * (HALF_MATCH_SECONDS / this.halfSeconds);
     for (const team of this.teams) {
       if (team.human && input) this.humanControl(team, dt, input, camera);
-      else if (!team.human) this.computerTactic(team);
+      else if (!team.human && !team.coached) this.computerTactic(team);
       updateTeamAI(this, team, dt);
     }
     this.separatePlayers();

@@ -129,7 +129,7 @@ export function pixelRing(ctx, cx, cy, rx, ry, colour) {
   }
 }
 
-export function drawPixelBall(ctx, cam, ball) {
+export function drawPixelBall(ctx, cam, ball, colour = '#ffffff') {
   const put = plotter(ctx);
   // the flight streak: a solid line through the last points of the flight, hot near the ball
   const n = ball.trail.length;
@@ -155,7 +155,7 @@ export function drawPixelBall(ctx, cam, ball) {
   const y0 = b.y - (size >> 1);
   put(x0 - 1, y0, '#10131c', size + 2, size);
   put(x0, y0 - 1, '#10131c', size, size + 2);
-  put(x0, y0, '#ffffff', size, size);
+  put(x0, y0, colour, size, size);
   const spot = Math.floor(ball.spin) % 4;
   put(x0 + (spot & 1), y0 + (spot >> 1), '#2a2f3a');
 }

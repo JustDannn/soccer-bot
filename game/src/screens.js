@@ -1,11 +1,7 @@
-// The menus around a match, in 8-bit style: the title screen with club and match setup (over a
-// live computer-vs-computer match) and the full-time report with the stats sheet.
-import { CLUBS } from './clubs.js';
+// Shared 8-bit widgets for the screens around a match (a pixel shirt, buttons, the controls card)
+// and the full-time report with the stats sheet.
 import { formatClock, panel } from './hud.js';
 import { pixelText, textWidth } from './pixel-font.js';
-
-export const LENGTHS = [{ label: '2 MIN HALVES', seconds: 120 }, { label: '4 MIN HALVES', seconds: 240 }, { label: '6 MIN HALVES', seconds: 360 }];
-export const LEVELS = [{ label: 'AMATEUR', value: 0.6 }, { label: 'PRO', value: 1 }, { label: 'LEGEND', value: 1.5 }];
 
 // A 16x14 shirt: S shirt, T trim, N number area (shirt colour, the number is drawn on top).
 const SHIRT = [
@@ -25,7 +21,7 @@ const SHIRT = [
   '...TTTTTTTTTTT..',
 ];
 
-function inside(m, r) {
+export function inside(m, r) {
   return m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
 }
 
@@ -45,80 +41,9 @@ export function drawKit(ctx, club, cx, cy, unit) {
   pixelText(ctx, '10', x0 + 8 * unit + unit / 2, y0 + 5 * unit, { unit: Math.max(2, Math.round(unit * 0.7)), colour: club.number, align: 'center' });
 }
 
-function button(ctx, b, text, fill, colour = '#ffffff') {
+export function button(ctx, b, text, fill, colour = '#ffffff') {
   panel(ctx, b.x, b.y, b.w, b.h, fill);
   pixelText(ctx, text, b.x + b.w / 2, b.y + b.h / 2 - 7, { unit: 2, colour, align: 'center' });
-}
-
-export class TitleScreen {
-  constructor() {
-    this.home = 0;
-    this.away = 1;
-    this.length = 0;
-    this.level = 1;
-    this.buttons = [];
-  }
-
-  /** Handles clicks and keys; returns the match settings once the player kicks off. */
-  handle(input) {
-    const step = (v, d, n) => (v + d + n) % n;
-    if (input.hit('KeyA') || input.hit('ArrowLeft')) this.home = step(this.home, -1, CLUBS.length);
-    if (input.hit('KeyD') || input.hit('ArrowRight')) this.home = step(this.home, 1, CLUBS.length);
-    if (input.hit('ArrowUp') || input.hit('KeyW')) this.away = step(this.away, 1, CLUBS.length);
-    if (input.hit('ArrowDown') || input.hit('KeyS')) this.away = step(this.away, -1, CLUBS.length);
-    if (this.home === this.away) this.away = step(this.away, 1, CLUBS.length);
-    let start = input.hit('Enter');
-    if (input.hit('Mouse0')) {
-      for (const b of this.buttons) {
-        if (!inside(input.mouse, b)) continue;
-        if (b.id === 'home-') this.home = step(this.home, -1, CLUBS.length);
-        if (b.id === 'home+') this.home = step(this.home, 1, CLUBS.length);
-        if (b.id === 'away-') this.away = step(this.away, -1, CLUBS.length);
-        if (b.id === 'away+') this.away = step(this.away, 1, CLUBS.length);
-        if (b.id === 'length') this.length = step(this.length, 1, LENGTHS.length);
-        if (b.id === 'level') this.level = step(this.level, 1, LEVELS.length);
-        if (b.id === 'start') start = true;
-        if (this.home === this.away) this.away = step(this.away, 1, CLUBS.length);
-      }
-    }
-    if (!start) return null;
-    return { home: CLUBS[this.home], away: CLUBS[this.away], halfSeconds: LENGTHS[this.length].seconds, difficulty: LEVELS[this.level].value };
-  }
-
-  draw(ctx, time) {
-    const W = ctx.canvas.width;
-    const H = ctx.canvas.height;
-    ctx.fillStyle = 'rgba(4,8,18,0.5)';
-    ctx.fillRect(0, 0, W, H);
-    pixelText(ctx, 'FLOODLIGHT', W / 2, 36, { unit: 10, colour: '#ffe14a', align: 'center', shadow: '#c8202f' });
-    pixelText(ctx, 'DERBY', W / 2, 120, { unit: 8, colour: '#ffffff', align: 'center', shadow: '#1d2b53' });
-    pixelText(ctx, 'ELEVEN-A-SIDE · NIGHT FOOTBALL · THE FLOODLIGHT LEAGUE', W / 2, 192, { unit: 2, colour: '#7fe7ff', align: 'center' });
-    this.buttons = [];
-    const clubCard = (club, x, label, idMinus, idPlus) => {
-      panel(ctx, x, 220, 304, 244);
-      pixelText(ctx, label, x + 152, 236, { unit: 2, colour: '#9aa6c0', align: 'center' });
-      drawKit(ctx, club, x + 152, 320 + (Math.floor(time * 2) % 2) * 4, 7);
-      pixelText(ctx, club.name.toUpperCase(), x + 152, 400, { unit: 3, align: 'center', shadow: '#000' });
-      pixelText(ctx, club.city.toUpperCase(), x + 152, 432, { unit: 2, colour: '#9aa6c0', align: 'center' });
-      for (const [id, bx, glyph] of [[idMinus, x + 16, '<'], [idPlus, x + 252, '>']]) {
-        const b = { id, x: bx, y: 292, w: 36, h: 52 };
-        this.buttons.push(b);
-        panel(ctx, b.x, b.y, b.w, b.h, '#2c3346');
-        pixelText(ctx, glyph, b.x + 18, b.y + 12, { unit: 4, align: 'center' });
-      }
-    };
-    clubCard(CLUBS[this.home], W / 2 - 336, 'YOUR CLUB (A/D)', 'home-', 'home+');
-    clubCard(CLUBS[this.away], W / 2 + 32, 'OPPONENT (W/S)', 'away-', 'away+');
-    pixelText(ctx, 'VS', W / 2, 320, { unit: 5, colour: '#ffe14a', align: 'center', shadow: '#c8202f' });
-    const length = { id: 'length', x: W / 2 - 336, y: 480, w: 208, h: 44 };
-    const level = { id: 'level', x: W / 2 - 108, y: 480, w: 208, h: 44 };
-    const start = { id: 'start', x: W / 2 + 128, y: 480, w: 208, h: 44 };
-    this.buttons.push(length, level, start);
-    button(ctx, length, LENGTHS[this.length].label, '#2c3346');
-    button(ctx, level, `LEVEL: ${LEVELS[this.level].label}`, '#2c3346');
-    button(ctx, start, 'KICK OFF >', Math.floor(time * 3) % 2 ? '#ffe14a' : '#ffcf5a', '#10131c');
-    drawControls(ctx, W / 2 - 352, 540, 704);
-  }
 }
 
 export function drawControls(ctx, x, y, w) {

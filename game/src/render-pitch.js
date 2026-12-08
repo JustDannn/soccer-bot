@@ -22,11 +22,12 @@ function arc(cx, cy, r, a0, a1, n = 40) {
   return pts;
 }
 
-export function drawPitch(ctx, cam) {
+export function drawPitch(ctx, cam, theme) {
   const L = PITCH.length;
   const W = PITCH.width;
+  const grass = theme?.grass ?? ['#287a36', '#2f8a3e', '#1d5a2c'];
   // surround: darker, unmown grass out to the boards
-  ctx.fillStyle = '#1d5a2c';
+  ctx.fillStyle = grass[2];
   poly(ctx, cam, [[-6, -6], [L + 6, -6], [L + 6, W + 4], [-6, W + 4]]);
   ctx.fill();
   // mown stripes across the length
@@ -34,10 +35,12 @@ export function drawPitch(ctx, cam) {
   for (let i = 0; i < stripes; i++) {
     const x0 = (L / stripes) * i;
     const x1 = (L / stripes) * (i + 1);
-    ctx.fillStyle = i % 2 ? '#2f8a3e' : '#287a36';
+    ctx.fillStyle = i % 2 ? grass[1] : grass[0];
     poly(ctx, cam, [[x0, 0], [x1, 0], [x1, W], [x0, W]]);
     ctx.fill();
   }
+  if (theme?.worn) drawWornPatches(ctx, cam);
+  ctx.lineColour = theme?.lines ?? LINE;
   // floodlight pools: soft light from the four corners (the retro palette has no room for them)
   if (ctx.retro) {
     drawMarkings(ctx, cam);
@@ -58,7 +61,24 @@ export function drawPitch(ctx, cam) {
   drawMarkings(ctx, cam);
 }
 
+/** Bare earth where the turf has gone: both goalmouths and the centre spot. */
+function drawWornPatches(ctx, cam) {
+  const L = PITCH.length;
+  for (const [cx, rx, ry] of [[5, 6, 6], [L - 5, 6, 6], [L / 2, 7, 5]]) {
+    for (const [k, colour] of [[1, '#6b5a3a'], [0.62, '#8f7a55']]) {
+      ctx.fillStyle = colour;
+      poly(ctx, cam, Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2;
+        const wob = 1 + 0.18 * Math.sin(i * 2.7);
+        return [cx + Math.cos(a) * rx * k * wob, MID_Y + Math.sin(a) * ry * k * wob];
+      }));
+      ctx.fill();
+    }
+  }
+}
+
 function drawMarkings(ctx, cam) {
+  const LINE = ctx.lineColour ?? 'rgba(248,250,240,0.92)';
   const L = PITCH.length;
   const W = PITCH.width;
   const mid = cam.project(L / 2, W / 2, 0);

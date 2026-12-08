@@ -39,12 +39,14 @@ export class Stadium {
     this.flashes = [];
   }
 
-  drawSky(ctx, cam, time) {
+  drawSky(ctx, cam, time, theme) {
+    const sky = theme?.sky ?? ['#060a17', '#1b2742'];
     const g = ctx.createLinearGradient(0, 0, 0, cam.height * 0.5);
-    g.addColorStop(0, '#060a17');
-    g.addColorStop(1, '#1b2742');
+    g.addColorStop(0, sky[0]);
+    g.addColorStop(1, sky[1]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, cam.width, cam.height);
+    if (theme && !theme.lights) return;
     // floodlight towers on the far corners
     for (const x of [-18, PITCH.length + 18]) {
       const base = cam.project(x, PITCH.width + 24, 0);
@@ -68,8 +70,8 @@ export class Stadium {
   }
 
   /** Stand structures and the crowd. `excitement` 0..1 drives the sway; `cheer` = side celebrating or -1. */
-  drawStands(ctx, cam, time, excitement, cheer) {
-    this.standShape(ctx, cam);
+  drawStands(ctx, cam, time, excitement, cheer, snow = false) {
+    this.standShape(ctx, cam, snow);
     const minX = cam.groundAt(0, cam.height * 0.5);
     for (const f of this.fans) {
       const p = cam.project(f.x, f.y, f.z);
@@ -122,7 +124,7 @@ export class Stadium {
     this.flashes = this.flashes.filter((fl) => fl.life > 0);
   }
 
-  standShape(ctx, cam) {
+  standShape(ctx, cam, snow = false) {
     const quad = (pts, colour) => {
       ctx.fillStyle = colour;
       ctx.beginPath();
@@ -137,11 +139,11 @@ export class Stadium {
     const L = PITCH.length;
     const W = PITCH.width;
     // far stand terrace and roof edge
-    quad([[-16, W + 5.5, 0], [L + 16, W + 5.5, 0], [L + 16, W + 21, 13], [-16, W + 21, 13]], '#232838');
-    quad([[-16, W + 21, 13], [L + 16, W + 21, 13], [L + 16, W + 23, 17], [-16, W + 23, 17]], '#3b4258');
-    // end stands
-    quad([[-6.5, -8, 0], [-6.5, W + 6, 0], [-18, W + 6, 9.5], [-18, -8, 9.5]], '#20242f');
-    quad([[L + 6.5, -8, 0], [L + 6.5, W + 6, 0], [L + 18, W + 6, 9.5], [L + 18, -8, 9.5]], '#20242f');
+    quad([[-16, W + 5.5, 0], [L + 16, W + 5.5, 0], [L + 16, W + 21, 13], [-16, W + 21, 13]], snow ? '#9aa2ad' : '#232838');
+    quad([[-16, W + 21, 13], [L + 16, W + 21, 13], [L + 16, W + 23, 17], [-16, W + 23, 17]], snow ? '#e8eef2' : '#3b4258');
+    // end stands (snow lies on the empty steps in winter)
+    quad([[-6.5, -8, 0], [-6.5, W + 6, 0], [-18, W + 6, 9.5], [-18, -8, 9.5]], snow ? '#c9ccd3' : '#20242f');
+    quad([[L + 6.5, -8, 0], [L + 6.5, W + 6, 0], [L + 18, W + 6, 9.5], [L + 18, -8, 9.5]], snow ? '#c9ccd3' : '#20242f');
   }
 
   /**

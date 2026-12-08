@@ -6,7 +6,8 @@ import { BroadcastCamera } from './camera.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { MatchRenderer } from './render-match.js';
-import { TitleScreen, drawFullTime } from './screens.js';
+import { drawFullTime } from './screens.js';
+import { Menu } from './menu.js';
 import { drawTacticsBoard, chooseTactic } from './tactics-board.js';
 import { CLUBS } from './clubs.js';
 import { stageScene } from './staging.js';
@@ -16,7 +17,7 @@ const ctx = canvas.getContext('2d');
 const input = new Input(canvas);
 const sound = new Sound();
 const camera = new BroadcastCamera(canvas.width, canvas.height);
-const title = new TitleScreen();
+const title = new Menu();
 const STEP = 1 / 60;
 
 let mode = 'title';
@@ -34,7 +35,7 @@ function attractMatch() {
 
 function startMatch(settings) {
   lastSettings = settings;
-  match = new Match({ ...settings, seed: Math.floor(Math.random() * 1e9), humanSide: 0 });
+  match = new Match({ ...settings, seed: Math.floor(Math.random() * 1e9), humanSide: 0, coach: settings.purpose === 'coach' });
   match.snapToKickoff();
   renderer = new MatchRenderer(ctx, match, retro);
   mode = 'match';

@@ -13,6 +13,9 @@ const PALETTE = [
   '#f3efe4', '#1d2b53', '#3fb27f', '#9fb8e8', '#e8622c', '#1b1b1b', '#fff4e6', '#d8d23a', '#ffb47a',
   '#2f7d4a', '#f2e9c9', '#c0392b', '#7cc495', '#6b4fc0', '#f2d24b', '#ff8fb1', '#b8a8ec',
   // interface, boards, flares, floodlights
+  '#3a7bd5', '#ff8a1f', '#9fd8ff', '#b03070',
+  // other pitches: day grass and sky, worn turf, snow, rain
+  '#45a852', '#52b85e', '#e8eef2', '#8f7a55', '#6b5a3a', '#246b31', '#1e5a29', '#5a7fa8', '#b9d8f0',
   '#ffe14a', '#7fe7ff', '#ff6b4a', '#ff5f52', '#ffb3a8', '#c8202f', '#5be37d', '#ffd23f', '#0f1a3a', '#2a0f2f', '#7fd4ff', '#ffcf5a', '#fffbe8', '#fff1b0',
 ];
 
