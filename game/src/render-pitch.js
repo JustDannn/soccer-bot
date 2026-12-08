@@ -38,7 +38,11 @@ export function drawPitch(ctx, cam) {
     poly(ctx, cam, [[x0, 0], [x1, 0], [x1, W], [x0, W]]);
     ctx.fill();
   }
-  // floodlight pools: soft light from the four corners
+  // floodlight pools: soft light from the four corners (the retro palette has no room for them)
+  if (ctx.retro) {
+    drawMarkings(ctx, cam);
+    return;
+  }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const [x, y] of [[8, 6], [L - 8, 6], [8, W - 6], [L - 8, W - 6], [L / 2, W / 2]]) {
@@ -59,7 +63,7 @@ function drawMarkings(ctx, cam) {
   const W = PITCH.width;
   const mid = cam.project(L / 2, W / 2, 0);
   ctx.strokeStyle = LINE;
-  ctx.lineWidth = Math.max(1.2, mid.scale * 0.14);
+  ctx.lineWidth = Math.max(ctx.minLine ?? 1.2, mid.scale * 0.14);
   ctx.lineJoin = 'round';
   const stroke = (pts, close = false) => {
     poly(ctx, cam, pts);
@@ -85,7 +89,7 @@ function drawMarkings(ctx, cam) {
       const p = cam.project(cx, cy, 0);
       ctx.fillStyle = LINE;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.scale * 0.22, p.scale * 0.12, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y, Math.max(ctx.retro ? 3 : 0, p.scale * 0.22), Math.max(ctx.retro ? 2 : 0, p.scale * 0.12), 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -125,7 +129,7 @@ function drawNet(ctx, cam, gx, s, bulge, ball) {
   ctx.fill();
   const p = cam.project(gx, MID_Y, 0);
   ctx.strokeStyle = 'rgba(235,240,245,0.45)';
-  ctx.lineWidth = Math.max(0.6, p.scale * 0.03);
+  ctx.lineWidth = Math.max(ctx.retro ? 3 : 0.6, p.scale * 0.03);
   // back net mesh
   for (let i = 0; i <= 14; i++) {
     const y = y0 + ((y1 - y0) * i) / 14;
@@ -155,7 +159,7 @@ function drawNet(ctx, cam, gx, s, bulge, ball) {
   const a = cam.project(gx, y1, 0);
   const b = cam.project(gx, y1, H);
   ctx.strokeStyle = '#f7f7f2';
-  ctx.lineWidth = Math.max(2, a.scale * 0.13);
+  ctx.lineWidth = Math.max(ctx.retro ? 4 : 2, a.scale * 0.13);
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
@@ -169,7 +173,7 @@ function drawFrame(ctx, cam, gx) {
   const y1 = MID_Y + POST_HALF;
   const a = cam.project(gx, y0, 0);
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = Math.max(2, a.scale * 0.14);
+  ctx.lineWidth = Math.max(ctx.retro ? 4 : 2, a.scale * 0.14);
   ctx.lineCap = 'round';
   poly(ctx, cam, [[gx, y0, 0], [gx, y0, H], [gx, y1, H]]);
   ctx.stroke();

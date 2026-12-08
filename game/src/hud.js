@@ -1,16 +1,29 @@
-// Everything drawn over the pitch: the broadcast scoreboard and clock, possession bar, the radar
-// map of the whole pitch, the power meter while a kick charges, the commentary line, and the
-// goal and half-time banners.
+// Everything drawn over the pitch, in the blocky 8-bit style: the scoreboard and clock,
+// possession bar, the radar of the whole pitch, the stamina and power meters, the tactic chip,
+// the commentary line, and the goal and half-time banners. All sizes sit on a 4-pixel grid.
 import { PITCH } from './pitch.js';
 import { TACTICS } from './team-ai.js';
+import { pixelText, textWidth, fitText } from './pixel-font.js';
 
-const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
+const INK = '#10131c';
+const EDGE = '#3b4258';
 
-function panel(ctx, x, y, w, h, fill = 'rgba(8,12,24,0.82)') {
+/** A flat panel with a hard 4 px drop shadow and a 4 px rim. */
+export function panel(ctx, x, y, w, h, fill = INK, rim = EDGE) {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(x + 4, y + 4, w, h);
+  ctx.fillStyle = rim;
+  ctx.fillRect(x, y, w, h);
   ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 6);
-  ctx.fill();
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+}
+
+/** A meter made of separate blocks, like an old arcade energy bar. */
+export function blocks(ctx, x, y, n, value, colour, size = 12) {
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = i < Math.round(value * n) ? colour : 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x + i * (size + 4), y, size, 12);
+  }
 }
 
 export function formatClock(seconds) {
@@ -21,191 +34,142 @@ export function formatClock(seconds) {
 
 export function drawScoreboard(ctx, match) {
   const [home, away] = match.teams.map((t) => t.club);
-  const x = 24;
-  const y = 20;
-  panel(ctx, x, y, 372, 46);
-  // club colour chips
+  const x = 20;
+  const y = 16;
+  panel(ctx, x, y, 456, 60);
   for (const [i, club] of [[0, home], [1, away]]) {
-    const cx = x + (i === 0 ? 10 : 214);
+    const cx = i === 0 ? x + 12 : x + 236;
     ctx.fillStyle = club.shirt;
-    ctx.fillRect(cx, y + 9, 10, 28);
+    ctx.fillRect(cx, y + 12, 12, 36);
     ctx.fillStyle = club.trim;
-    ctx.fillRect(cx, y + 31, 10, 6);
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold 22px ${FONT}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(club.short, cx + 18, y + 24);
+    ctx.fillRect(cx, y + 40, 12, 8);
+    pixelText(ctx, club.short, cx + 20, y + 16, { unit: 4, shadow: '#000' });
   }
   ctx.fillStyle = '#f5f1e6';
-  ctx.fillRect(x + 92, y + 6, 110, 34);
-  ctx.fillStyle = '#10131c';
-  ctx.font = `bold 26px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${match.score[0]}  -  ${match.score[1]}`, x + 147, y + 24);
-  // clock
-  panel(ctx, x + 300, y, 72, 46, '#c8202f');
-  ctx.fillStyle = '#fff';
-  ctx.font = `bold 21px ${FONT}`;
-  ctx.fillText(formatClock(match.clock), x + 336, y + 18);
-  ctx.font = `bold 11px ${FONT}`;
+  ctx.fillRect(x + 116, y + 8, 108, 44);
+  pixelText(ctx, `${match.score[0]}-${match.score[1]}`, x + 170, y + 16, { unit: 4, colour: INK, align: 'center' });
+  ctx.fillStyle = '#c8202f';
+  ctx.fillRect(x + 336, y + 4, 116, 52);
+  pixelText(ctx, formatClock(match.clock), x + 394, y + 10, { unit: 3, align: 'center', shadow: '#5a0b12' });
   const tag = match.phase === 'fulltime' ? 'FULL TIME' : match.phase === 'halftime' ? 'HALF TIME' : match.half === 1 ? '1ST HALF' : '2ND HALF';
-  ctx.fillText(tag, x + 336, y + 37);
+  pixelText(ctx, tag, x + 394, y + 38, { unit: 2, align: 'center' });
   // possession bar
   const total = match.stats[0].possession + match.stats[1].possession || 1;
   const share = match.stats[0].possession / total;
-  panel(ctx, x, y + 52, 372, 22);
+  panel(ctx, x, y + 64, 456, 32);
+  pixelText(ctx, `${Math.round(share * 100)}%`, x + 12, y + 74, { unit: 2 });
+  pixelText(ctx, `${Math.round((1 - share) * 100)}%`, x + 444, y + 74, { unit: 2, align: 'right' });
+  const bx = x + 72;
+  const bw = 312;
+  const split = Math.round((bw * share) / 4) * 4;
   ctx.fillStyle = home.shirt;
-  ctx.fillRect(x + 92, y + 59, 186 * share, 8);
+  ctx.fillRect(bx, y + 76, split, 8);
   ctx.fillStyle = away.shirt;
-  ctx.fillRect(x + 92 + 186 * share, y + 59, 186 * (1 - share), 8);
-  ctx.fillStyle = '#cfd6e6';
-  ctx.font = `bold 11px ${FONT}`;
-  ctx.textAlign = 'left';
-  ctx.fillText(`POSS ${Math.round(share * 100)}%`, x + 10, y + 63);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${Math.round((1 - share) * 100)}%`, x + 362, y + 63);
+  ctx.fillRect(bx + split, y + 76, bw - split, 8);
 }
 
 /** A radar of the whole pitch, both goals and all 22 players. */
 export function drawRadar(ctx, match, cam) {
-  const w = 210;
-  const h = (w * PITCH.width) / PITCH.length;
-  const x = ctx.canvas.width / 2 - w / 2;
-  const y = ctx.canvas.height - h - 18;
-  panel(ctx, x - 6, y - 6, w + 12, h + 12, 'rgba(8,12,24,0.7)');
-  ctx.fillStyle = 'rgba(40,120,60,0.85)';
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, w, h);
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2, y);
-  ctx.lineTo(x + w / 2, y + h);
-  ctx.stroke();
-  const sx = (px) => x + (px / PITCH.length) * w;
-  const sy = (py) => y + h - (py / PITCH.width) * h;
-  for (const gx of [0, PITCH.length]) {
-    ctx.strokeRect(sx(gx === 0 ? 0 : PITCH.length - PITCH.boxDepth), sy(PITCH.width / 2 + PITCH.boxWidth / 2), (PITCH.boxDepth / PITCH.length) * w, (PITCH.boxWidth / PITCH.width) * h);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(gx === 0 ? x - 3 : x + w, sy(PITCH.width / 2 + 3.66), 3, (7.32 / PITCH.width) * h);
+  const w = 224;
+  const h = 144;
+  const x = Math.round((ctx.canvas.width / 2 - w / 2) / 4) * 4;
+  const y = ctx.canvas.height - h - 20;
+  panel(ctx, x - 8, y - 8, w + 16, h + 16, '#1d5a2c');
+  ctx.fillStyle = '#287a36';
+  for (let i = 0; i < 8; i += 2) ctx.fillRect(x + (i * w) / 8, y, w / 8, h);
+  ctx.fillStyle = '#f8faf0';
+  ctx.fillRect(x + w / 2 - 2, y, 4, h);
+  const sx = (px) => x + Math.round(((px / PITCH.length) * w) / 4) * 4;
+  const sy = (py) => y + h - Math.round(((py / PITCH.width) * h) / 4) * 4;
+  for (const right of [false, true]) {
+    const bx = right ? x + w - 36 : x;
+    ctx.strokeStyle = '#f8faf0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(bx + 2, y + 30, 34, h - 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(right ? x + w : x - 8, y + h / 2 - 12, 8, 24);
   }
-  // the part of the pitch the camera sees
   const l = cam.groundAt(0, cam.height * 0.75);
   const r = cam.groundAt(cam.width, cam.height * 0.75);
   if (l && r) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.strokeRect(sx(Math.max(0, l.x)), y, sx(Math.min(PITCH.length, r.x)) - sx(Math.max(0, l.x)), h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(sx(Math.max(0, l.x)), y + 2, sx(Math.min(PITCH.length, r.x)) - sx(Math.max(0, l.x)), h - 4);
   }
   for (const team of match.teams) {
     for (const p of team.players) {
+      const big = team.controlled === p;
+      const s = big ? 12 : 8;
+      ctx.fillStyle = team.club.trim;
+      ctx.fillRect(sx(p.pos.x) - s / 2 - 2, sy(p.pos.y) - s / 2 - 2, s + 4, s + 4);
       ctx.fillStyle = p.role === 'GK' ? team.club.keeper : team.club.shirt;
-      ctx.strokeStyle = team.club.trim;
-      ctx.beginPath();
-      ctx.arc(sx(p.pos.x), sy(p.pos.y), team.controlled === p ? 4.5 : 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(sx(p.pos.x) - s / 2, sy(p.pos.y) - s / 2, s, s);
     }
   }
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(sx(match.ball.pos.x), sy(match.ball.pos.y), 2.6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = '#ffe14a';
+  ctx.fillRect(sx(match.ball.pos.x) - 4, sy(match.ball.pos.y) - 4, 8, 8);
 }
 
 export function drawCommentary(ctx, match) {
   const c = match.commentary;
   if (!c.text || c.time <= 0) return;
   const W = ctx.canvas.width;
-  ctx.font = `italic bold 17px ${FONT}`;
-  const tw = ctx.measureText(c.text).width + 40;
-  const alpha = Math.min(1, c.time * 3);
-  ctx.globalAlpha = alpha;
-  panel(ctx, W - tw - 24, 20, tw, 34, c.big ? 'rgba(200,32,47,0.9)' : 'rgba(8,12,24,0.8)');
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(c.text, W - tw - 4, 37);
-  ctx.globalAlpha = 1;
+  const text = fitText(c.text.toUpperCase(), 2, 700);
+  const tw = textWidth(text, 2) + 32;
+  const x = Math.round((W - tw - 20) / 4) * 4;
+  panel(ctx, x, 16, tw, 40, c.big ? '#c8202f' : INK, c.big ? '#ff6b4a' : EDGE);
+  pixelText(ctx, text, x + 16, 30, { unit: 2, shadow: '#000' });
 }
 
-/** The power meter beside the controlled player while a pass, lob or shot is charging. */
+/** The controlled player's card: name, stamina blocks, kick power or team press, tactic. */
 export function drawPower(ctx, match) {
   const team = match.teams.find((t) => t.human);
   if (!team) return;
   const me = team.controlled;
-  const x = 24;
-  const y = ctx.canvas.height - 92;
-  panel(ctx, x, y, 270, 72);
-  ctx.fillStyle = '#fff';
-  ctx.font = `bold 15px ${FONT}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(me ? `${me.number}  ${me.name}` : '', x + 12, y + 16);
-  ctx.font = `bold 10px ${FONT}`;
-  ctx.fillStyle = '#9aa6c0';
-  ctx.fillText('STAMINA', x + 12, y + 37);
-  ctx.fillText(match.charge ? match.charge.kind.toUpperCase() + ' POWER' : team.pressCall ? 'TEAM PRESS ON' : 'POWER', x + 12, y + 57);
-  const bar = (by, v, colour) => {
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(x + 100, by - 5, 156, 10);
-    ctx.fillStyle = colour;
-    ctx.fillRect(x + 100, by - 5, 156 * Math.max(0, Math.min(1, v)), 10);
-  };
-  if (me) bar(y + 37, me.stamina, me.stamina > 0.5 ? '#5be37d' : me.stamina > 0.25 ? '#ffd23f' : '#ff5a4a');
-  const tactic = TACTICS[team.tactic ?? 'balanced'];
-  ctx.font = `bold 11px ${FONT}`;
-  const label = `TACTIC  ${tactic.label}  (1 · 2 · 3)`;
-  const tw = ctx.measureText(label).width + 16;
-  panel(ctx, x + 270 - tw, y - 26, tw, 20, team.tactic === 'press' ? 'rgba(200,32,47,0.9)' : team.tactic === 'deep' ? 'rgba(40,90,190,0.9)' : 'rgba(8,12,24,0.82)');
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'left';
-  ctx.fillText(label, x + 278 - tw, y - 16);
+  const x = 20;
+  const y = ctx.canvas.height - 108;
+  panel(ctx, x, y, 300, 88);
+  if (me) pixelText(ctx, fitText(`${me.number} ${me.name}`.toUpperCase(), 3, 270), x + 16, y + 14, { unit: 3, shadow: '#000' });
+  pixelText(ctx, 'STAMINA', x + 16, y + 44, { unit: 2, colour: '#9aa6c0' });
   const ch = match.charge;
   const power = ch ? Math.min(1, ch.t / (ch.kind === 'shot' ? 0.9 : 0.7)) : 0;
-  bar(y + 57, team.pressCall ? 1 : power, team.pressCall ? '#7fe7ff' : power > 0.93 ? '#ff3b3b' : '#ff9d3b');
+  pixelText(ctx, ch ? ch.kind.toUpperCase() : team.pressCall ? 'PRESS!' : 'POWER', x + 16, y + 64, { unit: 2, colour: '#9aa6c0' });
+  if (me) blocks(ctx, x + 124, y + 44, 10, me.stamina, me.stamina > 0.5 ? '#5be37d' : me.stamina > 0.25 ? '#ffd23f' : '#ff5f52');
+  blocks(ctx, x + 124, y + 64, 10, team.pressCall ? 1 : power, team.pressCall ? '#7fe7ff' : power > 0.93 ? '#ff5f52' : '#ffcf5a');
+  const tactic = TACTICS[team.tactic ?? 'balanced'];
+  const label = `TACTIC: ${tactic.label}`;
+  const fill = team.tactic === 'press' ? '#c8202f' : team.tactic === 'deep' ? '#1d2b53' : INK;
+  panel(ctx, x, y - 40, textWidth(label, 2) + 32, 36, fill);
+  pixelText(ctx, label, x + 16, y - 28, { unit: 2, shadow: '#000' });
 }
 
 export function drawGoalBanner(ctx, match, time) {
   const g = match.goalInfo;
   if (!g) return;
   const W = ctx.canvas.width;
-  const H = ctx.canvas.height;
-  const t = match.phaseTime;
-  const slide = Math.min(1, t * 3);
-  const y = 140;
-  ctx.save();
-  ctx.translate((1 - slide) * -W, 0);
-  ctx.fillStyle = g.club.shirt;
-  ctx.globalAlpha = 0.93;
-  ctx.fillRect(W * 0.18, y - 40, W * 0.64, 80);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = g.club.trim;
-  ctx.fillRect(W * 0.18, y - 40, W * 0.64, 5);
-  ctx.fillRect(W * 0.18, y + 35, W * 0.64, 5);
-  ctx.fillStyle = g.club.trim;
-  ctx.font = `900 italic 64px ${FONT}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  const wobble = Math.sin(time * 14) * 2;
-  ctx.fillText('GOAL!', W / 2 - 30, y + wobble);
-  ctx.textAlign = 'left';
-  ctx.font = `bold 26px ${FONT}`;
-  ctx.fillText(`${g.name}  ${g.minute}'`, W / 2 - 10, y - 13);
-  ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText(`${match.teams[0].club.short} ${match.score[0]} - ${match.score[1]} ${match.teams[1].club.short}`, W / 2 - 10, y + 17);
-  ctx.restore();
+  const slide = Math.min(1, match.phaseTime * 3);
+  const y = 112;
+  const w = 768;
+  const x = Math.round(((W - w) / 2 - (1 - slide) * W) / 4) * 4;
+  panel(ctx, x, y, w, 96, g.club.shirt, g.club.trim);
+  const blink = Math.floor(time * 4) % 2 === 0;
+  pixelText(ctx, 'GOAL!', x + 28, y + 16, { unit: 9, colour: blink ? g.club.trim : '#c8202f', shadow: 'rgba(0,0,0,0.35)' });
+  pixelText(ctx, fitText(`${g.name} ${g.minute}'`.toUpperCase(), 4, 380), x + 372, y + 18, { unit: 4, colour: g.club.trim });
+  pixelText(ctx, `${match.teams[0].club.short} ${match.score[0]}-${match.score[1]} ${match.teams[1].club.short}`, x + 372, y + 58, { unit: 3, colour: g.club.trim });
 }
 
 export function drawHalfTime(ctx, match) {
   if (match.phase !== 'halftime') return;
   const W = ctx.canvas.width;
-  panel(ctx, W / 2 - 200, 140, 400, 90);
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `bold 30px ${FONT}`;
-  ctx.fillText('HALF TIME', W / 2, 172);
-  ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText(`${match.teams[0].club.name} ${match.score[0]} - ${match.score[1]} ${match.teams[1].club.name}`, W / 2, 206);
+  panel(ctx, W / 2 - 280, 140, 560, 112);
+  pixelText(ctx, 'HALF TIME', W / 2, 160, { unit: 5, align: 'center', colour: '#ffe14a', shadow: '#000' });
+  pixelText(ctx, `${match.teams[0].club.short} ${match.score[0]} - ${match.score[1]} ${match.teams[1].club.short}`, W / 2, 210, { unit: 3, align: 'center' });
+}
+
+/** The controlled player's name over their head, for the retro view. */
+export function drawNameTag(ctx, cam, p) {
+  const c = cam.project(p.pos.x, p.pos.y, 0);
+  const x = Math.round(c.x / 4) * 4;
+  const y = Math.round(c.y / 4) * 4 - 96;
+  pixelText(ctx, `${p.number} ${p.name}`.toUpperCase(), x, y, { unit: 2, align: 'center', shadow: '#000' });
 }

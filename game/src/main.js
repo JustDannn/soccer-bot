@@ -23,18 +23,19 @@ let match = null;
 let renderer = null;
 let lastSettings = null;
 let time = 0;
+let retro = localStorage.getItem('floodlight-smooth') !== '1';
 
 function attractMatch() {
   match = new Match({ home: CLUBS[0], away: CLUBS[1], halfSeconds: 600, difficulty: 1, seed: 11, humanSide: null });
   match.snapToKickoff();
-  renderer = new MatchRenderer(ctx, match);
+  renderer = new MatchRenderer(ctx, match, retro);
 }
 
 function startMatch(settings) {
   lastSettings = settings;
   match = new Match({ ...settings, seed: Math.floor(Math.random() * 1e9), humanSide: 0 });
   match.snapToKickoff();
-  renderer = new MatchRenderer(ctx, match);
+  renderer = new MatchRenderer(ctx, match, retro);
   mode = 'match';
 }
 
@@ -42,6 +43,11 @@ function step(dt) {
   time += dt;
   if (input.pressed.size) sound.start();
   if (input.hit('KeyN')) sound.toggleMute();
+  if (input.hit('KeyG')) {
+    retro = !retro;
+    renderer.retro = retro;
+    localStorage.setItem('floodlight-smooth', retro ? '0' : '1');
+  }
   if (mode === 'title') {
     match.update(dt, null, camera);
     if (match.phase === 'fulltime' || match.phase === 'goal' && match.phaseTime > 4) attractMatch();
@@ -81,7 +87,7 @@ if (shot) {
   match = scene.match;
   mode = scene.mode;
   time = scene.time ?? 3;
-  renderer = new MatchRenderer(ctx, match);
+  renderer = new MatchRenderer(ctx, match, retro);
   const frame = () => { draw(); requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
 } else {

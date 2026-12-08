@@ -246,7 +246,7 @@ export function drawAim(ctx, cam, from, aim, charge, time) {
   if (!aim) return;
   const c = cam.project(aim.x, aim.y, 0);
   ctx.strokeStyle = charge?.kind === 'shot' ? '#ff6b4a' : '#7fe7ff';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = ctx.minLine ? Math.max(2, ctx.minLine) : 2;
   const r = 1 + Math.sin(time * 5) * 0.08;
   ctx.beginPath();
   ctx.ellipse(c.x, c.y, c.scale * 1.1 * r, c.scale * 0.42 * r, 0, 0, Math.PI * 2);
@@ -256,7 +256,7 @@ export function drawAim(ctx, cam, from, aim, charge, time) {
   ctx.stroke();
   if (from) {
     const a = cam.project(from.pos.x, from.pos.y, 0.05);
-    ctx.setLineDash([6, 6]);
+    ctx.setLineDash(ctx.retro ? [12, 12] : [6, 6]);
     ctx.lineDashOffset = -time * 30;
     ctx.globalAlpha = charge ? 0.95 : 0.45;
     ctx.beginPath();

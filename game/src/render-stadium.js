@@ -2,6 +2,7 @@
 // packed with a crowd that sways with the game and erupts on a goal, and the advertising boards.
 import { PITCH } from './pitch.js';
 import { makeRng } from './rng.js';
+import { pixelText } from './pixel-font.js';
 
 const BOARD_TEXT = ['FIZZWELL COLA', 'ORBIT TYRES', 'MEADOWLINE', 'NIGHTJAR BANK', 'KITE AIR', 'FLOODLIGHT LEAGUE'];
 
@@ -219,8 +220,8 @@ export class Stadium {
       const x1 = x0 + segment - 0.3;
       const a = cam.project(x0, W + 4, 0);
       const b = cam.project(x1, W + 4, 0);
-      const c = cam.project(x1, W + 4, 1);
-      const d = cam.project(x0, W + 4, 1);
+      const c = cam.project(x1, W + 4, ctx.retro ? 1.6 : 1);
+      const d = cam.project(x0, W + 4, ctx.retro ? 1.6 : 1);
       const lit = (i + Math.floor(time / 4)) % 2 === 0;
       ctx.fillStyle = lit ? '#0f1a3a' : '#2a0f2f';
       ctx.beginPath();
@@ -228,6 +229,17 @@ export class Stadium {
       ctx.fill();
       const text = BOARD_TEXT[(i + Math.floor(time / 4)) % BOARD_TEXT.length];
       ctx.fillStyle = lit ? '#7fd4ff' : '#ffcf5a';
+      if (ctx.retro) {
+        // blocky letters: one retro pixel per font pixel, centred on the board
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const cx = Math.round((a.x + b.x) / 8);
+        const cy = Math.round((a.y + d.y) / 8);
+        const short = text.split(' ')[0];
+        if (Math.abs(b.x - a.x) / 4 > short.length * 6) pixelText(ctx, short, cx, cy - 3, { unit: 1, colour: lit ? '#7fd4ff' : '#ffcf5a', align: 'center' });
+        ctx.restore();
+        continue;
+      }
       ctx.font = `bold ${Math.max(6, (a.y - d.y) * 0.75)}px "Trebuchet MS", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
