@@ -7,6 +7,7 @@ import { drawPitch, goalPieces } from './render-pitch.js';
 import { drawPlayer, drawBall, drawAim, drawReceiver } from './render-players.js';
 import { drawPixelPlayer, drawPixelBall, drawPixelReceiver } from './render-pixel.js';
 import { PixelScreen } from './pixel-screen.js';
+import { drawCoachPanel } from './coach.js';
 import { matchDay } from './pitches.js';
 import { drawWeather } from './weather.js';
 import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime, drawNameTag, drawCallBanner } from './hud.js';
@@ -75,6 +76,7 @@ export class MatchRenderer {
     drawCommentary(out, match);
     drawRadar(out, match, cam);
     if (human) drawPower(out, match);
+    else drawCoachPanel(out, match);
     drawGoalBanner(out, match, time);
     drawCallBanner(out, match, time);
     drawHalfTime(out, match);

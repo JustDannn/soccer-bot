@@ -14,6 +14,7 @@ import { makeOfficials, updateOfficials, updateStoppage, callOffside } from './r
 import { notePass, checkOffside } from './offside.js';
 import { applyFormation } from './positions.js';
 import { DEFAULT_ORDERS } from './team-ai.js';
+import { computerSubs } from './substitutions.js';
 
 const HALF_MATCH_SECONDS = 45 * 60;
 
@@ -143,6 +144,7 @@ export class Match {
     this.excitement += (this.calmLevel() - this.excitement) * (1 - Math.exp(-dt * 0.8));
     this.commentary.update(dt);
     if (this.cardShown && (this.cardShown.t += dt) > 3.2) this.cardShown = null;
+    if (this.subShown && (this.subShown.t += dt) > 3.2) this.subShown = null;
     switch (this.phase) {
       case 'stoppage': return updateStoppage(this, dt);
       case 'kickoff': return this.updateKickoff(dt);
@@ -535,6 +537,7 @@ export class Match {
   }
 
   startRestart(type, side, x, y) {
+    for (const t of this.teams) computerSubs(this, t);
     this.phase = 'restart';
     this.phaseTime = 0;
     this.restart = { type, side, x, y };

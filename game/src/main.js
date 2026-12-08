@@ -8,7 +8,9 @@ import { Sound } from './audio.js';
 import { MatchRenderer } from './render-match.js';
 import { drawFullTime } from './screens.js';
 import { Menu } from './menu.js';
-import { drawTacticsBoard, chooseTactic } from './tactics-board.js';
+import { HUD_PREFS } from './hud.js';
+import { drawTacticsBoard, handleBoard } from './tactics-board.js';
+import { coachShouts } from './coach.js';
 import { CLUBS } from './clubs.js';
 import { stageScene } from './staging.js';
 
@@ -26,6 +28,7 @@ let renderer = null;
 let lastSettings = null;
 let time = 0;
 let retro = localStorage.getItem('floodlight-smooth') !== '1';
+HUD_PREFS.radar = localStorage.getItem('floodlight-radar') !== '0';
 
 function attractMatch() {
   match = new Match({ home: CLUBS[0], away: CLUBS[1], halfSeconds: 600, difficulty: 1, seed: 11, humanSide: null });
@@ -45,6 +48,10 @@ function step(dt) {
   time += dt;
   if (input.pressed.size) sound.start();
   if (input.hit('KeyN')) sound.toggleMute();
+  if (input.hit('KeyH')) {
+    HUD_PREFS.radar = !HUD_PREFS.radar;
+    localStorage.setItem('floodlight-radar', HUD_PREFS.radar ? '1' : '0');
+  }
   if (input.hit('KeyG')) {
     retro = !retro;
     renderer.retro = retro;
@@ -58,13 +65,14 @@ function step(dt) {
     if (settings) startMatch(settings);
   } else if (mode === 'match') {
     if (input.hit('KeyP') || input.hit('Escape')) mode = 'paused';
+    if (match.coach) coachShouts(match, input);
     match.update(dt, input, camera);
     camera.follow(match.focus(), dt, match.phase === 'goal' ? 32 : 46);
     if (match.phase === 'goal' && match.phaseTime < 0.1) camera.shake = 1;
     if (match.phase === 'fulltime' && match.phaseTime > 2.5) mode = 'fulltime';
   } else if (mode === 'paused') {
     if (input.hit('KeyP') || input.hit('Escape')) mode = 'match';
-    chooseTactic(match, input);
+    handleBoard(match, input);
     if (input.hit('KeyM')) { mode = 'title'; attractMatch(); }
   } else if (mode === 'fulltime') {
     camera.follow(match.ball, dt, 70);

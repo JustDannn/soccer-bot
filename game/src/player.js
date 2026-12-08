@@ -15,6 +15,7 @@ export class Player {
     this.vel = { x: 0, y: 0 };
     this.facing = { x: team.side === 0 ? 1 : -1, y: 0 };
     this.stamina = 1;
+    this.legs = 1; // match fitness: the ceiling stamina recovers to, lower as the match wears on
     this.pace = stats.pace; // top jogging speed in m/s
     this.burst = stats.burst; // extra speed while sprinting
     this.skill = stats.skill; // 0..1 passing and shooting accuracy
@@ -59,9 +60,11 @@ export class Player {
       this.vel.y = want.y;
     }
     const speed = Math.hypot(this.vel.x, this.vel.y);
+    // match fitness wears down with every metre run; stamina recovers only up to it
+    this.legs = Math.max(0.3, this.legs - dt * 0.0016 * (speed / this.pace));
     if (canSprint && speed > this.pace * 0.8) this.stamina = Math.max(0, this.stamina - dt * 0.075);
-    else if (speed < this.pace * 0.55) this.stamina = Math.min(1, this.stamina + dt * 0.045);
-    else this.stamina = Math.min(1, this.stamina + dt * 0.012);
+    else if (speed < this.pace * 0.55) this.stamina = Math.min(this.legs, this.stamina + dt * 0.045);
+    else this.stamina = Math.min(this.legs, this.stamina + dt * 0.012);
     if (speed > 0.4) {
       const turn = 1 - Math.exp(-dt * (this.hasBall ? 9 : 12));
       this.facing.x += (this.vel.x / speed - this.facing.x) * turn;

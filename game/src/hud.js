@@ -68,12 +68,27 @@ export function drawScoreboard(ctx, match) {
   ctx.fillRect(bx + split, y + 76, bw - split, 8);
 }
 
-/** A radar of the whole pitch, both goals and all 22 players. */
+/** Player preferences for the HUD: H hides the radar (main.js keeps it between visits). */
+export const HUD_PREFS = { radar: true };
+
+/**
+ * A small radar of the whole pitch, both goals and all 22 players, tucked in the bottom-right
+ * corner; it fades to a ghost whenever the ball or your player runs underneath it.
+ */
 export function drawRadar(ctx, match, cam) {
-  const w = 224;
-  const h = 144;
-  const x = Math.round((ctx.canvas.width / 2 - w / 2) / 4) * 4;
-  const y = ctx.canvas.height - h - 20;
+  if (!HUD_PREFS.radar) return;
+  const w = 160;
+  const h = 104;
+  const x = ctx.canvas.width - w - 32;
+  const y = ctx.canvas.height - h - 28;
+  const human = match.teams.find((t) => t.human)?.controlled;
+  const under = [match.ball.pos, human?.pos].some((q) => {
+    if (!q) return false;
+    const p = cam.project(q.x, q.y, 0);
+    return p.x > x - 60 && p.x < x + w + 40 && p.y > y - 80 && p.y < y + h + 40;
+  });
+  ctx.save();
+  ctx.globalAlpha = under ? 0.25 : 0.9;
   panel(ctx, x - 8, y - 8, w + 16, h + 16, '#1d5a2c');
   ctx.fillStyle = '#287a36';
   for (let i = 0; i < 8; i += 2) ctx.fillRect(x + (i * w) / 8, y, w / 8, h);
@@ -82,12 +97,12 @@ export function drawRadar(ctx, match, cam) {
   const sx = (px) => x + Math.round(((px / PITCH.length) * w) / 4) * 4;
   const sy = (py) => y + h - Math.round(((py / PITCH.width) * h) / 4) * 4;
   for (const right of [false, true]) {
-    const bx = right ? x + w - 36 : x;
+    const bx = right ? x + w - 28 : x;
     ctx.strokeStyle = '#f8faf0';
     ctx.lineWidth = 4;
-    ctx.strokeRect(bx + 2, y + 30, 34, h - 60);
+    ctx.strokeRect(bx + 2, y + 22, 26, h - 44);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(right ? x + w : x - 8, y + h / 2 - 12, 8, 24);
+    ctx.fillRect(right ? x + w : x - 8, y + h / 2 - 8, 8, 16);
   }
   const l = cam.groundAt(0, cam.height * 0.75);
   const r = cam.groundAt(cam.width, cam.height * 0.75);
@@ -99,7 +114,7 @@ export function drawRadar(ctx, match, cam) {
   for (const team of match.teams) {
     for (const p of team.players) {
       const big = team.controlled === p;
-      const s = big ? 12 : 8;
+      const s = big ? 8 : 4;
       ctx.fillStyle = team.club.trim;
       ctx.fillRect(sx(p.pos.x) - s / 2 - 2, sy(p.pos.y) - s / 2 - 2, s + 4, s + 4);
       ctx.fillStyle = p.role === 'GK' ? team.club.keeper : team.club.shirt;
@@ -108,6 +123,7 @@ export function drawRadar(ctx, match, cam) {
   }
   ctx.fillStyle = '#ffe14a';
   ctx.fillRect(sx(match.ball.pos.x) - 4, sy(match.ball.pos.y) - 4, 8, 8);
+  ctx.restore();
 }
 
 export function drawCommentary(ctx, match) {
@@ -180,7 +196,20 @@ export function drawCallBanner(ctx, match, time) {
   const c = match.cardShown;
   const s = match.stoppage;
   const r = match.phase === 'restart' && match.restart?.type === 'penalty';
-  if (!c && !(s && s.kind === 'offside') && !r) return;
+  if (!c && !(s && s.kind === 'offside') && !r) {
+    const sub = match.subShown;
+    if (!sub) return;
+    const sx = W / 2 - 260;
+    panel(ctx, sx, 112, 520, 88);
+    pixelText(ctx, `SUBSTITUTION · ${sub.club.short}`, sx + 20, 124, { unit: 2, colour: '#9aa6c0' });
+    ctx.fillStyle = '#5be37d';
+    ctx.fillRect(sx + 20, 152, 12, 12);
+    pixelText(ctx, fitText(`${sub.on.number} ${sub.on.name}`.toUpperCase(), 3, 200), sx + 40, 148, { unit: 3 });
+    ctx.fillStyle = '#ff5f52';
+    ctx.fillRect(sx + 268, 152, 12, 12);
+    pixelText(ctx, fitText(`${sub.off.number} ${sub.off.name}`.toUpperCase(), 3, 200), sx + 288, 148, { unit: 3, colour: '#9aa6c0' });
+    return;
+  }
   const x = W / 2 - 300;
   const y = 112;
   if (c) {
