@@ -73,16 +73,16 @@ export function drawFullTime(ctx, match, time) {
   const [home, away] = match.teams.map((t) => t.club);
   ctx.fillStyle = 'rgba(4,8,18,0.6)';
   ctx.fillRect(0, 0, W, H);
-  panel(ctx, W / 2 - 368, 60, 736, 616);
-  pixelText(ctx, 'FULL TIME', W / 2, 84, { unit: 6, align: 'center', colour: '#ffe14a', shadow: '#c8202f' });
-  drawKit(ctx, home, W / 2 - 248, 192, 5);
-  drawKit(ctx, away, W / 2 + 248, 192, 5);
-  pixelText(ctx, `${match.score[0]}-${match.score[1]}`, W / 2, 160, { unit: 10, align: 'center', shadow: '#000' });
-  pixelText(ctx, home.name.toUpperCase(), W / 2 - 248, 248, { unit: 2, align: 'center' });
-  pixelText(ctx, away.name.toUpperCase(), W / 2 + 248, 248, { unit: 2, align: 'center' });
+  panel(ctx, W / 2 - 368, 40, 736, 656);
+  pixelText(ctx, 'FULL TIME', W / 2, 60, { unit: 6, align: 'center', colour: '#ffe14a', shadow: '#c8202f' });
+  drawKit(ctx, home, W / 2 - 248, 176, 5);
+  drawKit(ctx, away, W / 2 + 248, 176, 5);
+  pixelText(ctx, `${match.score[0]}-${match.score[1]}`, W / 2, 140, { unit: 10, align: 'center', shadow: '#000' });
+  pixelText(ctx, home.name.toUpperCase(), W / 2 - 248, 232, { unit: 2, align: 'center' });
+  pixelText(ctx, away.name.toUpperCase(), W / 2 + 248, 232, { unit: 2, align: 'center' });
   for (const side of [0, 1]) {
     const goals = match.scorers.filter((g) => g.side === side).map((g) => `* ${g.name} ${g.minute}'`.toUpperCase());
-    goals.slice(0, 3).forEach((t, i) => pixelText(ctx, t, W / 2 + (side === 0 ? -248 : 248), 272 + i * 20, { unit: 2, align: 'center', colour: '#c9d2e6' }));
+    goals.slice(0, 3).forEach((t, i) => pixelText(ctx, t, W / 2 + (side === 0 ? -248 : 248), 256 + i * 20, { unit: 2, align: 'center', colour: '#c9d2e6' }));
   }
   const s = match.stats;
   const poss = s[0].possession + s[1].possession || 1;
@@ -92,28 +92,36 @@ export function drawFullTime(ctx, match, time) {
     ['ON TARGET', s[0].onTarget, s[1].onTarget],
     ['PASSES', `${s[0].passesDone}/${s[0].passes}`, `${s[1].passesDone}/${s[1].passes}`, (s[0].passesDone + 1) / (s[0].passesDone + s[1].passesDone + 2)],
     ['TACKLES WON', s[0].tacklesWon, s[1].tacklesWon],
+    ['FOULS', s[0].fouls ?? 0, s[1].fouls ?? 0],
+    ['CARDS', cardsOf(match, 0), cardsOf(match, 1)],
+    ['OFFSIDES', s[0].offsides ?? 0, s[1].offsides ?? 0],
     ['SAVES', s[0].saves, s[1].saves],
-    ['CORNERS', s[0].corners, s[1].corners],
   ];
   rows.forEach((r, i) => {
-    const y = 344 + i * 36;
+    const y = 330 + i * 28;
     const a = Number.parseFloat(r[1]);
     const b = Number.parseFloat(r[2]);
     const share = r[3] ?? (a + b > 0 ? a / (a + b) : 0.5);
     const split = Math.round((600 * share) / 4) * 4;
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fillRect(W / 2 - 300, y - 4, 600, 24);
+    ctx.fillRect(W / 2 - 300, y - 4, 600, 20);
     // a thick split bar in the two clubs' colours, so the sheet reads as a chart at a glance
     ctx.fillStyle = home.shirt;
-    ctx.fillRect(W / 2 - 300, y + 20, split - 4, 8);
+    ctx.fillRect(W / 2 - 300, y + 16, split - 4, 6);
     ctx.fillStyle = away.shirt;
-    ctx.fillRect(W / 2 - 300 + split, y + 20, 600 - split, 8);
+    ctx.fillRect(W / 2 - 300 + split, y + 16, 600 - split, 6);
     pixelText(ctx, String(r[1]), W / 2 - 288, y, { unit: 2 });
     pixelText(ctx, String(r[2]), W / 2 + 288, y, { unit: 2, align: 'right' });
     pixelText(ctx, r[0], W / 2, y, { unit: 2, align: 'center', colour: '#9aa6c0' });
   });
-  pixelText(ctx, `PLAYER OF THE MATCH: ${playerOfTheMatch(match)}`.toUpperCase(), W / 2, 608, { unit: 2, align: 'center', colour: '#ffe14a' });
-  if (Math.floor(time * 2) % 2 === 0) pixelText(ctx, `R: REMATCH  ·  ENTER: MENU  ·  WHISTLE AT ${formatClock(match.clock)}`, W / 2, 640, { unit: 2, align: 'center' });
+  pixelText(ctx, `PLAYER OF THE MATCH: ${playerOfTheMatch(match)}`.toUpperCase(), W / 2, 618, { unit: 2, align: 'center', colour: '#ffe14a' });
+  const next = match.competition ? `ENTER: BACK TO THE ${match.competition === 'cup' ? 'CUP' : 'CLUB'}` : 'R: REMATCH  ·  ENTER: MENU';
+  if (Math.floor(time * 2) % 2 === 0) pixelText(ctx, `${next}  ·  WHISTLE AT ${formatClock(match.clock)}`, W / 2, 652, { unit: 2, align: 'center' });
+}
+
+/** Cards shown to a side, as a number for the stats sheet (a red counts as two). */
+function cardsOf(match, side) {
+  return match.cards.filter((c) => c.side === side).reduce((n, c) => n + (c.colour === 'red' ? 2 : 1), 0);
 }
 
 function playerOfTheMatch(match) {

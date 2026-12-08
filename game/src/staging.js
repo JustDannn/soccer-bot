@@ -6,6 +6,10 @@ import { PITCH, MID_Y } from './pitch.js';
 import { formationPoint } from './team-ai.js';
 import { shoot, passToMate } from './kicks.js';
 import { callFoul, callOffside } from './referee.js';
+import { newCup, recordCupResult, CupScreen } from './cup.js';
+import { newCareer, recordCareerResult, CareerScreen } from './career.js';
+import { TransferScreen, marketList, bid } from './transfers.js';
+import { makeRng } from './rng.js';
 
 const STEP = 1 / 60;
 
@@ -46,6 +50,34 @@ function simulateMatch(seed, camera) {
 export function stageScene(name, seed, camera, title) {
   const home = CLUBS[0];
   const away = CLUBS[1];
+  if (name === 'cup' || name === 'career' || name === 'transfers') {
+    // a cup run and a season played forward with the game's own result simulation, on a fixed seed
+    const random = Math.random;
+    Math.random = makeRng(seed * 7 + 3);
+    const match = new Match({ home, away, halfSeconds: 600, seed, humanSide: null });
+    match.snapToKickoff();
+    run(match, 6, camera, 60);
+    const settings = { halfSeconds: 240, difficulty: 1, day: {} };
+    let screen;
+    if (name === 'cup') {
+      const cup = newCup(home, settings);
+      recordCupResult(cup, cup.rounds[0].find((t) => t.a === home.id) ? [2, 1] : [1, 2]);
+      const semi = cup.rounds[1].find((t) => t.a === home.id || t.b === home.id);
+      if (semi) recordCupResult(cup, semi.a === home.id ? [2, 1] : [1, 2]);
+      screen = new CupScreen(cup);
+    } else {
+      const career = newCareer(home, settings);
+      for (const score of [[2, 0], [1, 1], [3, 2], [0, 1], [2, 2], [1, 0]]) recordCareerResult(career, score);
+      if (name === 'transfers') {
+        const list = marketList(career);
+        bid(career, list[list.length - 1], 2);
+        screen = new TransferScreen(career, () => {});
+        screen.message = `${list[list.length - 1].name.toUpperCase()} SIGNS · BID FOR ${list[1].name.toUpperCase()}?`;
+      } else screen = new CareerScreen(career);
+    }
+    Math.random = random;
+    return { match, mode: name, screen };
+  }
   if (name === 'title' || name === 'setup') {
     const match = new Match({ home, away, halfSeconds: 600, seed, humanSide: null });
     match.snapToKickoff();

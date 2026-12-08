@@ -7,6 +7,8 @@ import { SEASONS, WEATHER } from './weather.js';
 import { panel } from './hud.js';
 import { pixelText, fitText } from './pixel-font.js';
 import { drawKit, button, inside, drawControls } from './screens.js';
+import { loadCareer } from './career.js';
+import { loadCup } from './cup.js';
 
 export const LENGTHS = [{ label: '2 MIN HALVES', seconds: 120 }, { label: '4 MIN HALVES', seconds: 240 }, { label: '6 MIN HALVES', seconds: 360 }];
 export const LEVELS = [{ label: 'AMATEUR', value: 0.6 }, { label: 'PRO', value: 1 }, { label: 'LEGEND', value: 1.5 }];
@@ -15,7 +17,7 @@ const ITEMS = [
   { id: 'match', label: 'PLAY MATCH', note: 'YOU PLAY: PASS, SHOOT, TACKLE' },
   { id: 'coach', label: 'COACH MODE', note: 'YOU MANAGE: XI, SHAPE, ORDERS, SUBS' },
   { id: 'cup', label: 'CUP', note: '8 TEAMS, KNOCKOUT, PENALTIES' },
-  { id: 'career', label: 'CAREER', note: 'A SEASON: FIXTURES AND TABLE' },
+  { id: 'career', label: 'CAREER', note: 'A SEASON, TABLE, TRANSFERS, BUDGET' },
   { id: 'controls', label: 'CONTROLS', note: 'KEYBOARD AND MOUSE' },
 ];
 const TITLES = { match: 'MATCH SETUP', coach: 'COACH MODE: SETUP', cup: 'CUP: PICK YOUR TEAM', career: 'CAREER: PICK YOUR CLUB' };
@@ -62,6 +64,8 @@ export class Menu {
       let pick = input.hit('Enter') ? ITEMS[this.cursor].id : null;
       if (clicked) pick = clicked.id;
       if (pick === 'controls') this.screen = 'controls';
+      else if (pick === 'career' && loadCareer()) return { purpose: 'career-continue' };
+      else if (pick === 'cup' && loadCup() && !loadCup().champion) return { purpose: 'cup-continue' };
       else if (pick) {
         this.purpose = pick;
         this.screen = 'setup';

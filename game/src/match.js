@@ -66,6 +66,12 @@ export class Match {
       const stats = slot === 0
         ? { pace: 5.2, burst: 1.6, skill: 0.72 + r() * 0.12 }
         : { pace: 5.6 + r() * 0.8, burst: 1.8 + r() * 0.9, skill: 0.55 + r() * 0.3 };
+      // a career squad's ratings shape its players: a higher rating passes and shoots straighter and runs quicker
+      const rating = club.ratings?.[slot];
+      if (rating) {
+        stats.skill = Math.min(0.95, 0.3 + rating / 160 + (slot === 0 ? 0.1 : 0));
+        if (slot) stats.pace = 5.2 + (rating - 55) / 30;
+      }
       team.players.push(new Player(team, slot, club.players[slot], SLOT_NUMBERS[slot], stats));
     }
     applyFormation(team, '4-4-2');
