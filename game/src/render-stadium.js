@@ -142,6 +142,74 @@ export class Stadium {
     quad([[L + 6.5, -8, 0], [L + 6.5, W + 6, 0], [L + 18, W + 6, 9.5], [L + 18, -8, 9.5]], '#20242f');
   }
 
+  /**
+   * Coloured smoke flares and confetti from the celebrating fans' end of the ground while a goal
+   * is celebrated; the smoke drifts and thins out once play restarts.
+   */
+  drawFlares(ctx, cam, cheer, clubs) {
+    this.smoke ??= [];
+    this.confetti ??= [];
+    if (cheer >= 0) {
+      const club = clubs[cheer];
+      // the celebrating fans the camera can see light the flares and throw the confetti
+      const seen = this.fans.filter((f) => {
+        if (f.side !== cheer || f.y <= PITCH.width) return false;
+        const p = cam.project(f.x, f.y, f.z);
+        return p.x > 80 && p.x < cam.width - 80 && p.y > 30 && p.y < cam.height * 0.4;
+      });
+      if (seen.length) {
+        this.flareFans ??= Array.from({ length: 7 }, () => seen[Math.floor(Math.random() * seen.length)]);
+        for (const f of this.flareFans) {
+          if (Math.random() < 0.6) this.smoke.push({ x: f.x + (Math.random() - 0.5) * 1.5, y: f.y, z: f.z + 1, r: 0.8, life: 1, colour: Math.random() < 0.75 ? '#ff5f52' : '#ffb3a8' });
+        }
+        for (let i = 0; i < 8; i++) {
+          const f = seen[Math.floor(Math.random() * seen.length)];
+          this.confetti.push({ x: f.x, y: f.y - 2, z: f.z + 6 + Math.random() * 4, vz: -1.5 - Math.random(), spin: Math.random() * 6, colour: Math.random() < 0.5 ? club.shirt : club.trim, life: 1 });
+        }
+      }
+    } else {
+      this.flareFans = null;
+    }
+    for (const s of this.smoke) {
+      s.z += 1.6 / 60;
+      s.x += 0.6 / 60;
+      s.r += 0.7 / 60;
+      s.life -= 0.3 / 60;
+    }
+    for (const c of this.confetti) {
+      c.z += c.vz / 60;
+      c.spin += 0.2;
+      c.life -= 0.1 / 60;
+    }
+    this.smoke = this.smoke.filter((s) => s.life > 0).slice(-260);
+    this.confetti = this.confetti.filter((c) => c.z > 0 && c.life > 0).slice(-500);
+    for (const s of this.smoke) {
+      const p = cam.project(s.x, s.y, s.z);
+      const r = s.r * p.scale;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, hexAlpha(s.colour, 0.55 * s.life));
+      g.addColorStop(1, hexAlpha(s.colour, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }
+    // the burning flares themselves
+    for (const f of this.flareFans ?? []) {
+      const p = cam.project(f.x, f.y, f.z + 0.9);
+      const r = p.scale * (1.2 + Math.random() * 0.4);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.5);
+      g.addColorStop(0, 'rgba(255,255,220,1)');
+      g.addColorStop(0.2, 'rgba(255,90,60,0.9)');
+      g.addColorStop(1, 'rgba(255,60,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - r * 2.5, p.y - r * 2.5, r * 5, r * 5);
+    }
+    for (const c of this.confetti) {
+      const p = cam.project(c.x, c.y, c.z);
+      ctx.fillStyle = c.colour;
+      ctx.fillRect(p.x, p.y, p.scale * 0.35 * Math.abs(Math.cos(c.spin)) + 1, p.scale * 0.22);
+    }
+  }
+
   /** Advertising boards along the far touchline and behind each goal. */
   drawBoards(ctx, cam, time) {
     const W = PITCH.width;
@@ -166,4 +234,9 @@ export class Stadium {
       ctx.fillText(text, (a.x + b.x) / 2, (a.y + d.y) / 2 + 1, Math.abs(b.x - a.x) * 0.9);
     }
   }
+}
+
+function hexAlpha(hex, a) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, a).toFixed(3)})`;
 }

@@ -103,7 +103,7 @@ export class TitleScreen {
     ctx.fillText('ELEVEN-A-SIDE  ·  NIGHT FOOTBALL  ·  THE FLOODLIGHT LEAGUE', W / 2, 208);
     this.buttons = [];
     const clubCard = (club, x, label, idMinus, idPlus) => {
-      card(ctx, x, 240, 300, 250);
+      card(ctx, x, 236, 300, 250);
       ctx.fillStyle = '#9aa6c0';
       ctx.font = `bold 13px ${FONT}`;
       ctx.fillText(label, x + 150, 262);
@@ -141,22 +141,23 @@ export class TitleScreen {
     ctx.fillStyle = '#10131c';
     ctx.font = `900 18px ${FONT}`;
     ctx.fillText('KICK OFF  ⏎', W / 2 + 230, 530);
-    drawControls(ctx, W / 2 - 330, 572, 660);
+    drawControls(ctx, W / 2 - 330, 566, 660);
   }
 }
 
 export function drawControls(ctx, x, y, w) {
-  card(ctx, x, y, w, 118, 'rgba(8,12,24,0.8)');
+  card(ctx, x, y, w, 140, 'rgba(8,12,24,0.8)');
   const rows = [
     ['WASD / Arrows', 'run', 'Shift', 'sprint (uses stamina)'],
     ['Mouse', 'aim on the grass', 'Left click', 'pass (hold to drive it)'],
     ['Right click', 'lofted ball to the cursor', 'Space', 'shoot (hold: power + height)'],
-    ['Left click, no ball', 'tackle', 'Hold Space, no ball', 'team press  ·  Q switch player'],
+    ['E', 'through ball into space', 'Left click, no ball', 'tackle  ·  Q switch player'],
+    ['Hold Space, no ball', 'team press', '1 · 2 · 3', 'high press · balanced · deep block'],
   ];
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   rows.forEach((r, i) => {
-    const yy = y + 20 + i * 26;
+    const yy = y + 18 + i * 26;
     ctx.font = `bold 14px ${FONT}`;
     ctx.fillStyle = '#ffe14a';
     ctx.fillText(r[0], x + 18, yy);

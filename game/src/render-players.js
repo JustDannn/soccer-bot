@@ -226,6 +226,21 @@ export function drawBall(ctx, cam, ball) {
   ctx.stroke();
 }
 
+/** The team-mate a pass would find right now: a dashed ring at their feet. */
+export function drawReceiver(ctx, cam, mate, time) {
+  if (!mate) return;
+  const c = cam.project(mate.pos.x, mate.pos.y, 0);
+  ctx.save();
+  ctx.strokeStyle = '#7fe7ff';
+  ctx.lineWidth = Math.max(2, c.scale * 0.1);
+  ctx.setLineDash([5, 4]);
+  ctx.lineDashOffset = -time * 20;
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, c.scale * 1.0, c.scale * 0.4, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The aim marker on the grass, and a dashed line showing the pass or shot being charged. */
 export function drawAim(ctx, cam, from, aim, charge, time) {
   if (!aim) return;

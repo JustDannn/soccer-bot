@@ -87,6 +87,7 @@ export function stageScene(name, seed, camera, title) {
     place(foxes.players[6], 84, 31, 3, -1);
     place(foxes.players[0], 103.2, 33.2);
     match.aim = { x: 104.8, y: 36.9 };
+    gulls.tactic = 'press';
     match.stats[0].shots = 7; match.stats[0].onTarget = 3; match.stats[1].shots = 5; match.stats[1].onTarget = 2;
     camera.target.x = 84;
     camera.distance = 35;
@@ -111,10 +112,10 @@ export function stageScene(name, seed, camera, title) {
     match.ball.pos.z = 1.1;
     match.ball.vel = { x: 3, y: 0.5, z: -1 };
     match.ball.lastTouch = scorer;
-    camera.target.x = 92;
-    camera.distance = 32;
+    camera.target.x = 88;
+    camera.distance = 44;
     match.scoreGoal(0, scorer);
-    run(match, 1.6, camera, 30);
+    run(match, 1.6, camera, 44);
     match.frozen = true;
     return { match, mode: 'match', time: 9 };
   }
@@ -142,6 +143,7 @@ export function stageScene(name, seed, camera, title) {
     run(match, 0.25, camera, 46);
     match.charge = { kind: 'pass', t: 0.42 };
     match.aim = { x: gulls.players[9].pos.x + 2, y: gulls.players[9].pos.y };
+    match.previewMate = gulls.players[9];
     match.commentary.say('Hollis looks up... the Foxes close in, two of them.', 3);
     match.stats[0].passes = 142; match.stats[0].passesDone = 121; match.stats[1].passes = 118; match.stats[1].passesDone = 97;
     match.excitement = 0.45;

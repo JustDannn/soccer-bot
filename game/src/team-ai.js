@@ -14,12 +14,20 @@ const SHAPE_442 = [
 ];
 
 /** Where a player should stand when not involved, given the ball and who has it. */
+export const TACTICS = {
+  press: { label: 'HIGH PRESS', push: 0.07, gap: 2.5, pressAll: true },
+  balanced: { label: 'BALANCED', push: 0, gap: 7, pressAll: false },
+  deep: { label: 'DEEP BLOCK', push: -0.08, gap: 5, pressAll: false },
+};
+
 export function formationPoint(team, player, ball, inPossession) {
   const [u0, v0] = SHAPE_442[player.slot];
   const side = team.side;
+  const tactic = TACTICS[team.tactic ?? 'balanced'];
   const ballU = pitchToTeamU(side, ball.pos.x);
   const ballV = ball.pos.y / PITCH.width;
-  let u = inPossession ? u0 + (ballU - 0.35) * 0.6 + 0.1 : u0 + (ballU - 0.5) * 0.5 - 0.04;
+  let u = inPossession ? u0 + (ballU - 0.35) * 0.6 + 0.1 + tactic.push * 0.5 : u0 + (ballU - 0.5) * 0.5 - 0.04 + tactic.push;
+  if (player.slot === 0) u = u0;
   if (inPossession && player.role === 'FW') u += 0.04;
   u = Math.max(0.05, Math.min(0.9, u));
   const v = v0 + (ballV - v0) * (inPossession ? 0.18 : 0.3);
@@ -61,7 +69,10 @@ export function updateTeamAI(match, team, dt) {
   const chaser = nearestTo(team.players, chaseFrom.x, chaseFrom.y, human);
   const humanIsNearest = human && chaser && Math.hypot(human.pos.x - chaseFrom.x, human.pos.y - chaseFrom.y) < Math.hypot(chaser.pos.x - chaseFrom.x, chaser.pos.y - chaseFrom.y);
   const cover = nearestTo(team.players, chaseFrom.x, chaseFrom.y, chaser);
-  const pressing = team.pressCall || !human || !humanIsNearest;
+  const tactic = TACTICS[team.tactic ?? 'balanced'];
+  const ballInOurHalf = pitchToTeamU(team.side, ball.pos.x) < 0.5;
+  const press = team.pressCall || tactic.pressAll;
+  const pressing = (press || !human || !humanIsNearest) && (team.tactic !== 'deep' || ballInOurHalf || !human);
 
   for (const p of team.players) {
     if (p === human) continue;
@@ -85,14 +96,14 @@ export function updateTeamAI(match, team, dt) {
         if (owner) tryTackle(match, p, owner, dt);
         continue;
       }
-      if (p === cover || (team.pressCall && p === cover)) {
+      if (p === cover) {
         const g = { x: goalLineX(team.side), y: MID_Y };
         const dx = g.x - look.x;
         const dy = g.y - look.y;
         const d = Math.hypot(dx, dy) || 1;
-        const gap = team.pressCall ? 2.5 : 7;
-        p.runTo({ x: look.x + (dx / d) * gap, y: look.y + (dy / d) * gap }, dt, team.pressCall && p.stamina > 0.3);
-        if (owner && team.pressCall) tryTackle(match, p, owner, dt);
+        const gap = team.pressCall ? 2.5 : tactic.gap;
+        p.runTo({ x: look.x + (dx / d) * gap, y: look.y + (dy / d) * gap }, dt, press && p.stamina > 0.3);
+        if (owner && press) tryTackle(match, p, owner, dt);
         continue;
       }
     }

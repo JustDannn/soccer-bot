@@ -6,7 +6,7 @@ import { SLOT_NUMBERS } from './clubs.js';
 import { makeRng } from './rng.js';
 import { Ball } from './ball.js';
 import { Player } from './player.js';
-import { updateTeamAI, tryTackle, formationPoint } from './team-ai.js';
+import { updateTeamAI, tryTackle, formationPoint, TACTICS } from './team-ai.js';
 import { passToMate, passToPoint, lobToPoint, shoot } from './kicks.js';
 import { Commentary } from './commentary.js';
 
@@ -43,7 +43,7 @@ export class Match {
   }
 
   makeTeam(club, side, human) {
-    const team = { side, club, human, match: this, players: [], controlled: null, pressCall: false };
+    const team = { side, club, human, match: this, players: [], controlled: null, pressCall: false, tactic: 'balanced' };
     for (let slot = 0; slot < 11; slot++) {
       const r = this.rng;
       const stats = slot === 0
@@ -141,6 +141,7 @@ export class Match {
     this.clock += dt * (HALF_MATCH_SECONDS / this.halfSeconds);
     for (const team of this.teams) {
       if (team.human && input) this.humanControl(team, dt, input, camera);
+      else if (!team.human) this.computerTactic(team);
       updateTeamAI(this, team, dt);
     }
     this.separatePlayers();
@@ -169,6 +170,19 @@ export class Match {
     }
   }
 
+  /** The computer manager: chases the game when behind late on, sits deep to protect a late lead. */
+  computerTactic(team) {
+    const diff = this.score[team.side] - this.score[1 - team.side];
+    const minute = this.minute();
+    let tactic = 'balanced';
+    if (diff < 0 && minute >= 60) tactic = 'press';
+    else if (diff > 0 && minute >= 75) tactic = 'deep';
+    if (tactic !== team.tactic) {
+      team.tactic = tactic;
+      if (this.phase === 'play') this.commentary.say(`${team.club.name} switch to ${TACTICS[tactic].label.toLowerCase()}.`, 2.5);
+    }
+  }
+
   /** Keyboard and mouse drive the controlled player: run, sprint, pass, lob, shoot, tackle, press, switch. */
   humanControl(team, dt, input, camera) {
     const ball = this.ball;
@@ -187,6 +201,12 @@ export class Match {
     this.aim = aim;
     const sprint = input.down('ShiftLeft') || input.down('ShiftRight');
     team.pressCall = false;
+    for (const [code, tactic] of [['Digit1', 'press'], ['Digit2', 'balanced'], ['Digit3', 'deep']]) {
+      if (input.hit(code) && team.tactic !== tactic) {
+        team.tactic = tactic;
+        this.commentary.say(`${team.club.name} go to a ${TACTICS[tactic].label.toLowerCase()}.`, 2);
+      }
+    }
 
     if (me.lunge > 0) {
       me.lunge -= dt;
@@ -207,16 +227,20 @@ export class Match {
     const passKey = input.hit('Mouse0') || input.hit('KeyJ');
     const lobKey = input.hit('Mouse2') || input.hit('KeyL');
     const shotKey = input.hit('Space') || input.hit('KeyK');
+    const throughKey = input.hit('KeyE');
+    this.previewMate = withBall ? this.mateNearAim(me, aim) : null;
     if (withBall) {
       if (passKey) this.charge = { kind: 'pass', t: 0 };
       if (lobKey) this.charge = { kind: 'lob', t: 0 };
       if (shotKey) this.charge = { kind: 'shot', t: 0 };
+      if (throughKey) this.charge = { kind: 'through', t: 0 };
       if (this.charge) {
         this.charge.t += dt;
         const k = this.charge.kind;
         const released = (k === 'pass' && (input.up('Mouse0') || input.up('KeyJ')))
           || (k === 'lob' && (input.up('Mouse2') || input.up('KeyL')))
           || (k === 'shot' && (input.up('Space') || input.up('KeyK')))
+          || (k === 'through' && input.up('KeyE'))
           || this.charge.t > 1.1;
         if (released && me.kickCooldown <= 0) {
           const power = Math.min(1, this.charge.t / (k === 'shot' ? 0.9 : 0.7));
@@ -253,6 +277,15 @@ export class Match {
       return;
     }
     const mate = this.mateNearAim(me, aim);
+    if (kind === 'through' && mate) {
+      // into the space ahead of the runner, weighted so they meet it in stride
+      const dir = attackDir(team.side);
+      const ahead = 5 + power * 7;
+      this.expectPass(me, mate);
+      passToPoint(this, me, { x: mate.pos.x + dir * ahead + mate.vel.x * 0.6, y: mate.pos.y + mate.vel.y * 0.6 }, 0.25 + power * 0.4);
+      this.commentary.say(`${me.name} slides it through for ${mate.name}!`, 2);
+      return;
+    }
     if (kind === 'lob') {
       if (mate && Math.hypot(mate.pos.x - aim.x, mate.pos.y - aim.y) < 7) lobToPoint(this, me, { x: mate.pos.x + mate.vel.x * 0.9, y: mate.pos.y + mate.vel.y * 0.9 }, mate);
       else lobToPoint(this, me, aim, null);

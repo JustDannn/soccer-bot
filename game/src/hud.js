@@ -2,6 +2,7 @@
 // map of the whole pitch, the power meter while a kick charges, the commentary line, and the
 // goal and half-time banners.
 import { PITCH } from './pitch.js';
+import { TACTICS } from './team-ai.js';
 
 const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
 
@@ -152,6 +153,14 @@ export function drawPower(ctx, match) {
     ctx.fillRect(x + 100, by - 5, 156 * Math.max(0, Math.min(1, v)), 10);
   };
   if (me) bar(y + 37, me.stamina, me.stamina > 0.5 ? '#5be37d' : me.stamina > 0.25 ? '#ffd23f' : '#ff5a4a');
+  const tactic = TACTICS[team.tactic ?? 'balanced'];
+  ctx.font = `bold 11px ${FONT}`;
+  const label = `TACTIC  ${tactic.label}  (1 · 2 · 3)`;
+  const tw = ctx.measureText(label).width + 16;
+  panel(ctx, x + 270 - tw, y - 26, tw, 20, team.tactic === 'press' ? 'rgba(200,32,47,0.9)' : team.tactic === 'deep' ? 'rgba(40,90,190,0.9)' : 'rgba(8,12,24,0.82)');
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x + 278 - tw, y - 16);
   const ch = match.charge;
   const power = ch ? Math.min(1, ch.t / (ch.kind === 'shot' ? 0.9 : 0.7)) : 0;
   bar(y + 57, team.pressCall ? 1 : power, team.pressCall ? '#7fe7ff' : power > 0.93 ? '#ff3b3b' : '#ff9d3b');
@@ -164,24 +173,27 @@ export function drawGoalBanner(ctx, match, time) {
   const H = ctx.canvas.height;
   const t = match.phaseTime;
   const slide = Math.min(1, t * 3);
-  const y = 150;
+  const y = 140;
   ctx.save();
   ctx.translate((1 - slide) * -W, 0);
   ctx.fillStyle = g.club.shirt;
   ctx.globalAlpha = 0.93;
-  ctx.fillRect(0, y - 56, W, 112);
+  ctx.fillRect(W * 0.18, y - 40, W * 0.64, 80);
   ctx.globalAlpha = 1;
   ctx.fillStyle = g.club.trim;
-  ctx.fillRect(0, y - 56, W, 8);
-  ctx.fillRect(0, y + 48, W, 8);
+  ctx.fillRect(W * 0.18, y - 40, W * 0.64, 5);
+  ctx.fillRect(W * 0.18, y + 35, W * 0.64, 5);
   ctx.fillStyle = g.club.trim;
-  ctx.font = `900 italic 80px ${FONT}`;
-  ctx.textAlign = 'center';
+  ctx.font = `900 italic 64px ${FONT}`;
+  ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  const wobble = Math.sin(time * 14) * 3;
-  ctx.fillText('GOAL!', W / 2, y - 12 + wobble);
-  ctx.font = `bold 22px ${FONT}`;
-  ctx.fillText(`${g.name}  ${g.minute}'   ·   ${match.teams[0].club.short} ${match.score[0]} - ${match.score[1]} ${match.teams[1].club.short}`, W / 2, y + 32);
+  const wobble = Math.sin(time * 14) * 2;
+  ctx.fillText('GOAL!', W / 2 - 30, y + wobble);
+  ctx.textAlign = 'left';
+  ctx.font = `bold 26px ${FONT}`;
+  ctx.fillText(`${g.name}  ${g.minute}'`, W / 2 - 10, y - 13);
+  ctx.font = `bold 20px ${FONT}`;
+  ctx.fillText(`${match.teams[0].club.short} ${match.score[0]} - ${match.score[1]} ${match.teams[1].club.short}`, W / 2 - 10, y + 17);
   ctx.restore();
 }
 

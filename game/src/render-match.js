@@ -2,7 +2,7 @@
 // frames sorted far-to-near so nearer things cover farther ones, and finally the HUD.
 import { Stadium } from './render-stadium.js';
 import { drawPitch, goalPieces } from './render-pitch.js';
-import { drawPlayer, drawBall, drawAim } from './render-players.js';
+import { drawPlayer, drawBall, drawAim, drawReceiver } from './render-players.js';
 import { drawScoreboard, drawRadar, drawCommentary, drawPower, drawGoalBanner, drawHalfTime } from './hud.js';
 
 export class MatchRenderer {
@@ -16,6 +16,7 @@ export class MatchRenderer {
     const cheer = match.phase === 'goal' && match.goalInfo ? match.goalInfo.side : -1;
     this.stadium.drawSky(ctx, cam, time);
     this.stadium.drawStands(ctx, cam, time, match.excitement, cheer);
+    this.stadium.drawFlares(ctx, cam, cheer, match.teams.map((t) => t.club));
     this.stadium.drawBoards(ctx, cam, time);
     drawPitch(ctx, cam);
 
@@ -31,6 +32,7 @@ export class MatchRenderer {
     if (aim && human && match.phase === 'play' && match.aim) {
       const holder = match.ball.owner === human.controlled ? human.controlled : null;
       drawAim(ctx, cam, holder, match.aim, match.charge, time);
+      if (holder && match.charge?.kind !== 'shot') drawReceiver(ctx, cam, match.previewMate, time);
     }
     for (const it of items) it.draw();
 
